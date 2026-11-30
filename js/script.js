@@ -1,1938 +1,3099 @@
-// PERCEPCIÓN SONORA
-// Valparaíso / Buenos Aires
-//
-// Valparaíso: mañana y tarde agrupadas.
-// Buenos Aires: composición ilustrativa del artefacto.
-// No se inventan conteos de las piezas fotografiadas.
-//
-// Comparativa: datos de fichas de ambos sectores.
-// dB = media aritmética de promedios por ficha.
-//
-// Percepciones:
-// Valparaíso = encuestas ciudadanas.
-// Buenos Aires = evaluaciones del grupo.
-// Agrupación BA: 1–2 desagrado, 3 neutralidad, 4–5 agrado.
-//
-// Se excluyen fichas reconstruidas y nocturnas de BA.
-// BP-17/18/19 se consolidan provisionalmente.
+"use strict";
 
-const FUENTES = [
-  { nombre: "Personas", color: "#FFDA45" },
-  { nombre: "Tránsito", color: "#438BFF" },
-  { nombre: "Naturaleza", color: "#38E8AD" },
-  { nombre: "Portuario", color: "#FF4F78" }
-];
+/* =====================================================
+   CONFIGURACIÓN
+   ===================================================== */
 
-const CIUDADES = [
+const PERFIL = {
+  nombre: "Sofía Vera Castillo",
+  taller: "Taller de Personas y Territorios 2026"
+};
+
+const WIKI_PERSONAL =
+  "https://wiki.ead.pucv.cl/Visualizaci%C3%B3n_de_Datos_Interactiva_TDS_2026_-_Sof%C3%ADa_Vera";
+
+const WIKI_GRUPAL =
+  "https://wiki.ead.pucv.cl/Proyecto_de_Visualizaci%C3%B3n_-_Grupo_2";
+
+const VOLUMEN_RELATIVO = [0.7, 1, 1, 1];
+
+const CATEGORIAS = [
   {
-    nombre: "Valparaíso",
-    lugares: [
-      { nombre: "Muelle Prat", color: "#FF4F78" },
-      { nombre: "Plaza Sotomayor", color: "#438BFF" },
-      { nombre: "Calle Serrano", color: "#FFDA45" }
-    ]
+    nombre: "Maquinaria",
+    color: "#e13741",
+    rgb: [225, 55, 65]
   },
   {
-    nombre: "Buenos Aires",
-    lugares: [
-      { nombre: "Puente de la Mujer", color: "#9AABC6" },
-      { nombre: "Plaza de Mayo", color: "#9AABC6" }
-    ]
+    nombre: "Personas",
+    color: "#ebaf1e",
+    rgb: [235, 175, 30]
+  },
+  {
+    nombre: "Naturaleza",
+    color: "#23b969",
+    rgb: [35, 185, 105]
+  },
+  {
+    nombre: "Tránsito",
+    color: "#2d7deb",
+    rgb: [45, 125, 235]
   }
 ];
 
-// [lugar, hora decimal, categorías predominantes, dB]
-const FICHAS_VALPO = [
-  [0,14.67,[3,1],64],
-  [0,10.13,[1,3],54],
-  [0,17.60,[1,3],67],
-  [0,17.25,[0],65.4],
-  [1,14.93,[1],72],
-  [1,10.58,[1],55],
-  [1,17.57,[1],71.1],
-  [2,15.15,[1],62],
-  [2,10.85,[0],55],
-  [0,15.67,[0,3],66],
-  [0,11.50,[0],62],
-  [1,15.92,[1,0],73],
-  [2,16.10,[1],74],
-  [0,15.50,[0,1,3],69.5],
-  [2,16.67,[1],76],
-  [0,17.17,[0,3],69],
-  [1,17.67,[1],75],
-  [2,18.08,[0],72],
-  [0,18.50,[1,3],70],
-  [1,18.83,[1],78],
-  [2,10.75,[0],59],
-  [0,11.25,[3,1],63],
-  [1,11.67,[1],71],
-  [2,11.92,[0],62],
-  [0,12.25,[0],60],
-  [1,12.58,[2,1],64],
-  [0,11.00,[0],75],
-  [1,11.33,[1],77],
-  [2,11.58,[0],66],
-  [0,15.00,[0],65],
-  [1,15.25,[1],75],
-  [2,13.83,[0],62],
-  [0,9.67,[1,0],62],
-  [1,10.00,[1],69],
-  [2,10.30,[0],62]
+const RESUMEN_FUENTES = [
+  "La maquinaria puede integrarse como un fondo tenue o irrumpir como una molestia.",
+  "Las voces acompañan los recorridos, las conversaciones y los encuentros.",
+  "El viento, las aves y otros sonidos naturales acompañan los momentos de pausa.",
+  "El tránsito cambia el ritmo del lugar y puede cubrir las conversaciones."
 ];
 
-const FICHAS_BA = [
-  {
-    lugar: 0,
-    id: "BA-M-02",
-    cats: [1],
-    db: 73,
-    agrado: 3,
-    fuente: "Vehículos en la ciudad",
-    texto: "La gente pasa muy rápido, todos están de paso."
-  },
-  {
-    lugar: 0,
-    id: "BA-M-13",
-    cats: [0],
-    db: 71,
-    agrado: 4,
-    fuente: "Gente conversando en terrazas",
-    texto: "El lugar pasa de ser de paso a ser de quedarse. Más parejas y grupos sentados mirando el dique."
-  },
-  {
-    lugar: 0,
-    id: "BA-PI-13",
-    cats: [1],
-    db: 66,
-    agrado: 4,
-    fuente: "Vehículos en la ciudad",
-    texto: "Empiezan a llegar oficinistas y algunos turistas; casi nadie se detiene."
-  },
-  {
-    lugar: 1,
-    id: "BA-PI-01",
-    cats: [1],
-    db: 72,
-    agrado: 3,
-    fuente: "Autos pasando",
-    texto: "Hay cambios repentinos según el tránsito: con el semáforo en rojo los autos se detienen y se escucha un lapso de silencio."
-  },
-  {
-    lugar: 1,
-    id: "BA-PI-12",
-    cats: [1],
-    db: 74,
-    agrado: 2,
-    fuente: "Autos pasando",
-    texto: "La plaza se usa para pasar y también para expresarse; el sonido cambia de carácter según dónde uno se pare."
-  }
-];
+/* =====================================================
+   DATOS Y FRASES
+   ===================================================== */
 
-// 0 agrado · 1 neutralidad · 2 desagrado.
-// “Me gusta un poco” se incluye en agrado.
-const VALORACIONES_VALPO = [
-  [0,0,0,0,0,0,0],
-  [2,2,1,2,2,0],
-  [1,1,0,0,0]
-];
-
-const FRASES_VALPO = [
-  [
-    {
-      texto: "Aunque estén varias cosas pasando... resulta muy agradable estar aquí tranquilo y ver el mar.",
-      cats: [],
-      grupo: 0,
-      valor: "Me gusta un poco",
-      id: "MP-21OCT-SV-A"
-    },
-    {
-      texto: "No hay tanto bullicio de la gente.",
-      cats: [0],
-      grupo: 0,
-      valor: "Me gusta un poco",
-      id: "MP-21OCT-SV-D"
-    },
-    {
-      texto: "Igual es muy agradable estar aquí, no es algo que me haga querer irme.",
-      cats: [],
-      grupo: 0,
-      valor: "Me gusta",
-      id: "CS-21OCT-SV-N"
-    }
-  ],
-  [
-    {
-      texto: "Semáforos, vehículos, bocinas, motos y micros.",
-      cats: [1],
-      grupo: 2,
-      valor: "Me incomoda un poco",
-      id: "PS-21OCT-SV-F"
-    },
-    {
-      texto: "Son muchos sonidos pasando a la vez.",
-      cats: [],
-      grupo: 2,
-      valor: "Me incomoda un poco",
-      id: "PS-21OCT-SV-I"
-    },
-    {
-      texto: "Primera vez en la plaza, harto movimiento pero resulta ameno.",
-      cats: [],
-      grupo: 0,
-      valor: "Me gusta",
-      id: "CS-21OCT-SV-O"
-    }
-  ],
-  [
-    {
-      texto: "Son solo murmullos de todos hablando.",
-      cats: [0],
-      grupo: 0,
-      valor: "Me gusta",
-      id: "CS-21OCT-SV-L"
-    },
-    {
-      texto: "En Serrano hay más tranquilidad comparado con el tránsito y bocinazos de Sotomayor.",
-      cats: [],
-      grupo: 1,
-      valor: "Me da igual",
-      id: "CS-21OCT-SV-J"
-    }
-  ]
-];
-
-const GRUPOS = [
-  { nombre: "Agrado", color: "#7BD8B5" },
-  { nombre: "Neutralidad", color: "#A8B5CC" },
-  { nombre: "Desagrado", color: "#E58CA6" }
-];
-
-let sVista = "inicio";
-let sCiudad = 0;
-let sLugar = 0;
-let sFiltro = -1;
-
-let sRegistro = false;
-let sPercepcion = false;
-
-let sCompDatos = false;
-let sCompPercepcion = false;
-let sCompValpo = 0;
-let sCompBA = 0;
-
-let sOpinion = -1;
-let sOpinionComp = [-1, -1];
-
-let sPaginaFrase = 0;
-let sPaginaComp = [0, 0];
-let sPaginaFicha = 0;
-
-let sTiempo = 0;
-let sControles = [];
-let sTransicion = null;
-let sExpansion = null;
-
-// CONFIGURACIÓN
-
-function setup() {
-  createCanvas(windowWidth, windowHeight);
-  pixelDensity(1);
-  textFont("Arial");
-}
-
-function draw() {
-  const dt = min(deltaTime / 1000, 0.05);
-  sTiempo += dt;
-
-  if (sTransicion) {
-    dibujarTransicionSonora();
-    sControles = [];
-    cursor(ARROW);
-    return;
-  }
-
-  dibujarVistaSonora();
-
-  if (sExpansion) {
-    dibujarExpansionSonora(dt);
-    sControles = [];
-  }
-
-  cursor(
-    !sExpansion &&
-    sControles.some(z => contieneSonora(z, mouseX, mouseY))
-      ? HAND : ARROW
-  );
-}
-
-function dibujarVistaSonora() {
-  background("#060A13");
-  sControles = [];
-
-  if (sVista === "inicio") inicioSonoro();
-  if (sVista === "ciudades") ciudadesSonoras();
-  if (sVista === "lugares") lugaresSonoros();
-  if (sVista === "sector") sectorSonoro();
-  if (sVista === "comparar") comparativaSonora();
-}
-
-// TRANSICIONES
-
-function nivelSonoro(vista) {
+function testimonio(texto, id) {
   return {
-    inicio: 0,
-    ciudades: 1,
-    lugares: 2,
-    comparar: 2,
-    sector: 3
-  }[vista];
-}
-
-function navegarSonoro(destino, preparar) {
-  if (
-    sTransicion ||
-    sExpansion ||
-    destino === sVista
-  ) return;
-
-  const anterior = get();
-  const origen = sVista;
-
-  if (preparar) preparar();
-
-  sVista = destino;
-
-  sTransicion = {
-    anterior,
-    siguiente: null,
-    inicio: 0,
-    direccion:
-      nivelSonoro(destino) > nivelSonoro(origen) ? 1 : -1
+    texto,
+    id,
+    esLiteral: true
   };
-
-  sControles = [];
 }
 
-function dibujarTransicionSonora() {
-  const t = sTransicion;
+function sintesis(texto, sector) {
+  return {
+    texto,
+    sector,
+    origen: "grupo",
+    esLiteral: false
+  };
+}
 
-  if (!t.siguiente) {
-    dibujarVistaSonora();
-    t.siguiente = get();
-    t.inicio = millis();
+function observacion(texto, origen = "observacion") {
+  return {
+    texto,
+    origen,
+    esLiteral: false
+  };
+}
+
+const VALPARAISO = [
+  {
+    nombre: "Muelle Prat",
+    pesosColor: [7 / 21, 6 / 21, 3 / 21, 5 / 21],
+    lineaSonidos:
+      "Aquí destacan la maquinaria portuaria y las voces.",
+    dbProm: "65.7 dB",
+    porcentaje: "83.3%",
+    etiqueta: "Agrado",
+    estadoAnimo: "FELIZ",
+    semilla: 0,
+
+    citas: [
+      testimonio(
+        "“Aunque estén varias cosas pasando... resulta muy agradable estar aquí tranquilo y ver el mar.”",
+        "MP-21OCT-SV-A (01)"
+      ),
+      testimonio(
+        "“Cuando paso por aquí siempre es temprano entonces no hay mucha gente... es agradable.”",
+        "MP-21OCT-SV-B (02)"
+      ),
+      testimonio(
+        "“Aquí todo eso queda más externo, hay más silencio.”",
+        "MP-21OCT-SV-C (03)"
+      )
+    ]
+  },
+
+  {
+    nombre: "Plaza Sotomayor",
+    pesosColor: [1 / 12, 2 / 12, 1 / 12, 8 / 12],
+    lineaSonidos:
+      "Aquí el tránsito marca el paisaje sonoro.",
+    dbProm: "70.9 dB",
+    porcentaje: "60.0%",
+    etiqueta: "Desagrado",
+    estadoAnimo: "TRISTE",
+    semilla: 1.8,
+
+    citas: [
+      testimonio(
+        "“Semáforos, vehículos, bocinas, motos y micros.”",
+        "PS-21OCT-SV-F (06)"
+      ),
+      testimonio(
+        "“Son muchos sonidos pasando a la vez.”",
+        "PS-21OCT-SV-H (08)"
+      ),
+      testimonio(
+        "“Quizás como me siento más insegura aquí siento que es mucho más ruidoso.”",
+        "PS-21OCT-SV-E (05)"
+      )
+    ]
+  },
+
+  {
+    nombre: "Calle Serrano",
+    pesosColor: [1 / 11, 4 / 11, 1 / 11, 5 / 11],
+    lineaSonidos:
+      "Aquí se mezclan conversaciones, música de locales y tránsito.",
+    dbProm: "65.0 dB",
+    porcentaje: "71.4%",
+    etiqueta: "Agrado",
+    estadoAnimo: "FELIZ",
+    semilla: 3.4,
+
+    citas: [
+      testimonio(
+        "“Son solo murmullos de todos hablando.”",
+        "CS-21OCT-SV-L"
+      ),
+      testimonio(
+        "“Mucho tránsito de autos, conversaciones y gritos de local a local.”",
+        "CS-21OCT-PI-D"
+      )
+    ]
+  }
+];
+
+const BUENOS_AIRES = [
+  {
+    nombre: "Puente de la Mujer",
+
+    pesosColor: [
+      0,
+      4 / 11,
+      4 / 11,
+      3 / 11
+    ],
+
+    lineaSonidos:
+      "Aquí destacan las conversaciones y las aves.",
+
+    dbProm: "73.0 dB",
+    porcentaje: "75.0%",
+    etiqueta: "Agrado",
+    estadoAnimo: "FELIZ",
+    semilla: 0.7,
+
+    citas: [
+      sintesis(
+        "Se escuchan conversaciones y aves junto al paseo.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "Las voces acompañan a quienes se quedan junto al agua.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "También llega música de los bares cercanos.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "En ciertas horas, el paso de grupos llena el lugar de murmullos.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "Se escuchan conversaciones de personas que van pasando.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "Las voces y las risas acompañan el paseo y los encuentros.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "Por momentos aparecen ráfagas de viento.",
+        "Puente de la Mujer"
+      ),
+
+      sintesis(
+        "Las aves se escuchan entre las conversaciones.",
+        "Puente de la Mujer"
+      )
+    ]
+  },
+
+  {
+    nombre: "Plaza de Mayo",
+
+    pesosColor: [
+      0,
+      3 / 8,
+      2 / 8,
+      3 / 8
+    ],
+
+    lineaSonidos:
+      "Aquí destaca el tránsito alrededor de la plaza.",
+
+    dbProm: "73.0 dB",
+    porcentaje: "66.7%",
+    etiqueta: "Desagrado",
+    estadoAnimo: "TRISTE",
+    semilla: 2.3,
+
+    citas: [
+      sintesis(
+        "El tránsito se escucha alrededor de la plaza.",
+        "Plaza de Mayo"
+      ),
+
+      sintesis(
+        "Cuando cambia el semáforo, cambia el sonido de los autos.",
+        "Plaza de Mayo"
+      ),
+
+      sintesis(
+        "En las pausas del tránsito se distinguen las voces.",
+        "Plaza de Mayo"
+      ),
+
+      sintesis(
+        "Las frenadas y los arranques cambian el ritmo del lugar.",
+        "Plaza de Mayo"
+      ),
+
+      sintesis(
+        "Las máquinas aparecen por momentos y cambian el ambiente.",
+        "Plaza de Mayo"
+      )
+    ]
+  }
+];
+
+const DATOS = {
+  ciudades: {
+    "Valparaíso": VALPARAISO,
+    "Buenos Aires": BUENOS_AIRES
+  },
+
+  comparacion: {
+    percepcionValpo: {
+      agrado: "61.1%",
+      neutro: "16.7%",
+      desagrado: "22.2%",
+      alcance:
+        "Encuestas ciudadanas · 18 respuestas válidas"
+    },
+
+    percepcionBsAs: {
+      agrado: "42.9%",
+      neutro: "14.3%",
+      desagrado: "42.9%",
+      alcance:
+        "Encuestas a participantes · 7 respuestas válidas"
+    }
+  }
+};
+
+/* =====================================================
+   CONTEO DEL INSTRUMENTO
+   ===================================================== */
+
+const CONTEO_INSTRUMENTO_BA = {
+  maquinaria: {
+    baja: 7,
+    media: 4,
+    alta: 12,
+    total: 23
+  },
+  personas: {
+    baja: 5,
+    media: 15,
+    alta: 5,
+    total: 25
+  },
+  naturaleza: {
+    baja: 12,
+    media: 6,
+    alta: 4,
+    total: 22
+  },
+  transito: {
+    baja: 3,
+    media: 15,
+    alta: 10,
+    total: 28
+  },
+  total: 98
+};
+
+/* =====================================================
+   APROXIMACIONES VISUALES POR SONIDO
+   Valores orientativos, no porcentajes medidos.
+   ===================================================== */
+
+const APROXIMACION_VALPO = [
+  {
+    agrado: "6%",
+    neutro: "83%",
+    desagrado: "11%"
+  },
+  {
+    agrado: "26%",
+    neutro: "51%",
+    desagrado: "23%"
+  },
+  {
+    agrado: "67%",
+    neutro: "28%",
+    desagrado: "5%"
+  },
+  {
+    agrado: "9%",
+    neutro: "38%",
+    desagrado: "53%"
+  }
+];
+
+const APROXIMACION_BA = [
+  {
+    agrado: "3%",
+    neutro: "21%",
+    desagrado: "76%"
+  },
+  {
+    agrado: "51%",
+    neutro: "40%",
+    desagrado: "9%"
+  },
+  {
+    agrado: "63%",
+    neutro: "35%",
+    desagrado: "2%"
+  },
+  {
+    agrado: "3%",
+    neutro: "24%",
+    desagrado: "73%"
+  }
+];
+
+/* =====================================================
+   FRASES GENERALES POR SONIDO
+   ===================================================== */
+
+const FRASES_POR_SONIDO = [
+  {
+    valpo: [
+      observacion(
+        "La maquinaria permanece como un fondo suave y constante."
+      ),
+      observacion(
+        "Se escucha como un zumbido tenue que se integra al paisaje."
+      ),
+      observacion(
+        "Está presente, pero no es lo que más destaca ni interrumpe la pausa."
+      )
+    ],
+
+    buenosAires: [
+      observacion(
+        "Las máquinas aparecen por momentos y cambian el ambiente.",
+        "grupo"
+      ),
+      observacion(
+        "Aunque no suenan todo el tiempo, sus irrupciones resultan molestas.",
+        "grupo"
+      ),
+      observacion(
+        "La maquinaria puede molestar más de lo que su presencia hace pensar.",
+        "grupo"
+      )
+    ]
+  },
+
+  {
+    valpo: [
+      testimonio(
+        "“Son solo murmullos de todos hablando.”",
+        "CS-21OCT-SV-L"
+      ),
+      observacion(
+        "Las conversaciones se mezclan con música y llamados de los locales."
+      ),
+      observacion(
+        "Cuando pasan menos vehículos, las voces se distinguen mejor."
+      )
+    ],
+
+    buenosAires: [
+      observacion(
+        "En ciertas horas, el paso de grupos llena el lugar de murmullos.",
+        "grupo"
+      ),
+      observacion(
+        "Se escuchan conversaciones de personas que van pasando.",
+        "grupo"
+      ),
+      observacion(
+        "Las voces y las risas acompañan el paseo y los encuentros.",
+        "grupo"
+      )
+    ]
+  },
+
+  {
+    valpo: [
+      observacion(
+        "El viento, el mar y las aves acompañan los momentos de pausa."
+      ),
+      observacion(
+        "Los sonidos naturales se distinguen cuando baja el tránsito."
+      ),
+      observacion(
+        "Se perciben como una parte tranquila del paisaje."
+      )
+    ],
+
+    buenosAires: [
+      observacion(
+        "Por momentos aparecen ráfagas de viento.",
+        "grupo"
+      ),
+      observacion(
+        "Las aves se escuchan entre las conversaciones.",
+        "grupo"
+      ),
+      observacion(
+        "El viento y las aves son parte de los sonidos mejor valorados.",
+        "grupo"
+      )
+    ]
+  },
+
+  {
+    valpo: [
+      testimonio(
+        "“Semáforos, vehículos, bocinas, motos y micros.”",
+        "PS-21OCT-SV-F (06)"
+      ),
+      observacion(
+        "Cuando los vehículos aceleran, las conversaciones quedan cubiertas."
+      ),
+      observacion(
+        "Al detenerse el tránsito, las voces vuelven a escucharse."
+      )
+    ],
+
+    buenosAires: [
+      observacion(
+        "Las frenadas y los arranques cambian el ritmo del lugar.",
+        "grupo"
+      ),
+      observacion(
+        "El tránsito se mantiene como uno de los sonidos más molestos.",
+        "grupo"
+      ),
+      observacion(
+        "En las pausas de los vehículos se distinguen otras voces.",
+        "grupo"
+      )
+    ]
+  }
+];
+
+/* =====================================================
+   ELEMENTOS Y ESTADO
+   ===================================================== */
+
+const app = document.querySelector("#app");
+const toggle = document.querySelector("#audio-toggle");
+const volume = document.querySelector("#volume");
+
+const reduced = matchMedia(
+  "(prefers-reduced-motion: reduce)"
+);
+
+let vista = "inicio";
+let ciudad = "Valparaíso";
+let fuente = -1;
+let etapa = "onda";
+
+let abiertos = new Set();
+let historial = [];
+let volumenes = [];
+
+let tiempo = 0;
+let ultimo = 0;
+let transicion = 0;
+let numeroDeOnda = 0;
+
+let muted = false;
+let audioHabilitado = false;
+let errorDeAudio = "";
+
+const indices = {};
+const pistasDeAudio = new Map();
+
+const orientacionOnda = {
+  x: 0,
+  y: 0
+};
+
+/* =====================================================
+   ESTILOS COMPLEMENTARIOS
+   ===================================================== */
+
+const estiloFinal = document.createElement("style");
+
+estiloFinal.textContent = `
+  .detail-page {
+    position: relative;
+    isolation: isolate;
   }
 
-  const p = constrain((millis() - t.inicio) / 800, 0, 1);
-  const suave = p * p * (3 - 2 * p);
-
-  background("#060A13");
-
-  push();
-  imageMode(CORNER);
-  noTint();
-
-  image(
-    t.anterior,
-    0,
-    -t.direccion * height * suave,
-    width,
-    height
-  );
-
-  image(
-    t.siguiente,
-    0,
-    t.direccion * height * (1 - suave),
-    width,
-    height
-  );
-
-  pop();
-
-  if (p >= 1) sTransicion = null;
-}
-
-// MANCHAS Y ONDAS
-
-function formaSonora(a, semilla) {
-  return 1
-    + sin(a * 3 + semilla + sTiempo * 0.20) * 0.11
-    + sin(a * 5 - semilla - sTiempo * 0.13) * 0.045
-    + cos(a * 2 + semilla) * 0.055;
-}
-
-function rutaSonora(ctx, x, y, r, semilla) {
-  ctx.beginPath();
-
-  for (let j = 0; j <= 64; j++) {
-    const a = j / 64 * TWO_PI;
-    const rr = r * formaSonora(a, semilla);
-    const px = x + cos(a) * rr;
-    const py = y + sin(a) * rr;
-
-    if (j === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+  .detail-aura {
+    position: fixed;
+    inset: 15vh -5vw 5vh;
+    z-index: -1;
+    opacity: .68;
+    pointer-events: none;
   }
 
-  ctx.closePath();
+  .detail-aura canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .comparison-table {
+    background: rgba(245, 241, 231, .26);
+    border-radius: 20px;
+  }
+
+  .portal-stage {
+    height: clamp(330px, 55vh, 590px);
+    min-height: 300px;
+    flex: none;
+  }
+
+  .portal-heading {
+    pointer-events: none;
+  }
+
+  #portal-canvas {
+    touch-action: none;
+  }
+
+  .approx-label {
+    color: var(--muted);
+    font-size: .65rem;
+  }
+
+  .db-approx {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: .65rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  #app > section {
+    animation: entrada-fluida .48s ease both;
+  }
+
+  @keyframes entrada-fluida {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 650px) {
+    .detail-aura {
+      inset: 22vh -35vw 4vh;
+      opacity: .32;
+    }
+
+    .portal-stage {
+      height: 45vh;
+      min-height: 300px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #app > section {
+      animation: none;
+    }
+  }
+`;
+
+document.head.append(estiloFinal);
+
+/* =====================================================
+   COMPONENTES
+   ===================================================== */
+
+function esc(valor) {
+  return String(valor ?? "").replace(
+    /[&<>"']/g,
+    caracter => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[caracter]
+  );
 }
 
-function manchaSonora(
-  x, y, r, hex, opacidad, semilla, anillos = true
+function button(
+  texto,
+  accion,
+  extra = "",
+  clase = "button"
 ) {
-  const ctx = drawingContext;
-  const c = color(hex);
-  const rgb = `${red(c)},${green(c)},${blue(c)}`;
-  const tinta = a => `rgba(${rgb},${a * opacidad})`;
+  return `
+    <button
+      type="button"
+      class="${clase}"
+      data-action="${accion}"
+      ${extra}
+    >
+      ${texto}
+    </button>
+  `;
+}
 
-  ctx.save();
-  ctx.filter = `blur(${max(2, r * 0.035)}px)`;
+function onda(pesos, fase = 0) {
+  const identificador = `aura-${numeroDeOnda++}`;
+  const maximo = Math.max(...pesos, 0.01);
+  const definiciones = [];
 
-  const grad = ctx.createRadialGradient(
-    x - r * 0.1, y - r * 0.08, 0,
-    x, y, r * 1.18
-  );
+  const capas = pesos
+    .map((peso, indice) => ({ peso, indice }))
+    .filter(capa => capa.peso > 0)
+    .sort((primera, segunda) =>
+      primera.peso - segunda.peso
+    )
+    .map(({ peso, indice }) => {
+      const color = CATEGORIAS[indice].color;
+      const degradado =
+        `${identificador}-color-${indice}`;
 
-  grad.addColorStop(0, tinta(0.92));
-  grad.addColorStop(0.46, tinta(0.82));
-  grad.addColorStop(0.75, tinta(0.52));
-  grad.addColorStop(0.94, tinta(0.15));
-  grad.addColorStop(1, tinta(0));
+      definiciones.push(`
+        <radialGradient
+          id="${degradado}"
+          cx="48%"
+          cy="48%"
+          r="55%"
+        >
+          <stop
+            offset="0"
+            stop-color="${color}"
+            stop-opacity=".86"
+          />
 
-  ctx.fillStyle = grad;
-  rutaSonora(ctx, x, y, r, semilla);
-  ctx.fill();
-  ctx.filter = "none";
+          <stop
+            offset=".38"
+            stop-color="${color}"
+            stop-opacity=".66"
+          />
 
-  if (anillos && r > 25 && opacidad > 0.12) {
-    ctx.save();
-    rutaSonora(ctx, x, y, r, semilla);
-    ctx.clip();
+          <stop
+            offset=".73"
+            stop-color="${color}"
+            stop-opacity=".24"
+          />
 
-    ctx.filter = `blur(${max(1.7, r * 0.023)}px)`;
-    ctx.lineCap = "round";
+          <stop
+            offset="1"
+            stop-color="${color}"
+            stop-opacity="0"
+          />
+        </radialGradient>
+      `);
 
-    for (let k = 0; k < 5; k++) {
-      const p = restoSonoro(
-        sTiempo * 0.11 + k / 5 + semilla * 0.08, 1
-      );
+      const altura = 84 * peso / maximo;
 
-      const fuerza = min(1, p / 0.12) * pow(1 - p, 0.7);
+      const centro = [
+        -0.23,
+        -0.075,
+        0.08,
+        0.23
+      ][indice];
 
-      for (let j = 0; j < 36; j++) {
-        const a = j / 36 * TWO_PI;
-        const b = (j + 1) / 36 * TWO_PI;
+      const arriba = [];
+      const abajo = [];
 
-        const ra = p * r * (
-          formaSonora(a, semilla) + sin(a * 4 + k) * 0.025
+      for (let paso = 0; paso <= 200; paso++) {
+        const posicion = paso / 100 - 1;
+
+        const envolvente = Math.exp(
+          -Math.pow((posicion - centro) * 2.5, 2)
         );
 
-        const rb = p * r * (
-          formaSonora(b, semilla) + sin(b * 4 + k) * 0.025
+        const pulso =
+          0.25 +
+          0.75 * Math.pow(
+            Math.cos(
+              posicion * 12.5 +
+              indice * 0.85 +
+              fase * 0.15
+            ),
+            2
+          );
+
+        const amplitud =
+          altura * envolvente * pulso;
+
+        const horizontal =
+          360 + posicion * 330;
+
+        arriba.push(
+          `${horizontal.toFixed(2)},` +
+          `${(130 - amplitud).toFixed(2)}`
         );
 
-        const variacion = 0.25 + 0.75 * (
-          0.5 + 0.5 * sin(
-            a * 3 + semilla + k + sTiempo * 0.3
-          )
-        );
-
-        ctx.strokeStyle =
-          `rgba(${rgb},${fuerza * variacion * opacidad * 0.30})`;
-
-        ctx.lineWidth = max(2, r * 0.025);
-        ctx.beginPath();
-        ctx.moveTo(x + cos(a) * ra, y + sin(a) * ra);
-        ctx.lineTo(x + cos(b) * rb, y + sin(b) * rb);
-        ctx.stroke();
-      }
-    }
-
-    ctx.restore();
-  }
-
-  ctx.restore();
-}
-
-// INICIO
-
-function inicioSonoro() {
-  const base = min(width, height);
-  const radios = [base * 0.13, base * 0.19, base * 0.26];
-  const margen = base * 0.42;
-  const recorrido = width + margen * 2;
-
-  for (let i = 0; i < 8; i++) {
-    const sentido = i % 2 === 0 ? 1 : -1;
-
-    const avance = restoSonoro(
-      i / 8 + sTiempo * (0.033 + i % 3 * 0.008) * sentido,
-      1
-    );
-
-    manchaSonora(
-      avance * recorrido - margen,
-      height * 0.50,
-      radios[i % 3],
-      FUENTES[i % 4].color,
-      0.72,
-      i * 1.3
-    );
-  }
-
-  textoSonoro(
-    "PERCEPCIÓN SONORA",
-    width / 2, height * 0.13,
-    12, "#ADBCD1"
-  );
-
-  const ctx = drawingContext;
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.95)";
-  ctx.shadowBlur = 24;
-
-  let tam = min(88, width * 0.074);
-  textStyle(BOLD);
-  textSize(tam);
-
-  while (
-    textWidth("caracterizan cada lugar?") > width * 0.92 &&
-    tam > 12
-  ) {
-    tam--;
-    textSize(tam);
-  }
-
-  textoSonoro(
-    "¿Qué sonidos",
-    width / 2, height * 0.43,
-    tam, "#F5F6FA", true
-  );
-
-  textoSonoro(
-    "caracterizan cada lugar?",
-    width / 2, height * 0.43 + tam * 1.2,
-    tam, "#F5F6FA", true
-  );
-
-  ctx.restore();
-
-  botonSonoro(
-    "Explorar",
-    width / 2, height * 0.85,
-    () => navegarSonoro("ciudades")
-  );
-}
-
-// CIUDADES
-
-function ciudadesSonoras() {
-  enlaceSonoro(
-    "‹ Inicio", 60, 28,
-    () => navegarSonoro("inicio")
-  );
-
-  textoSonoro(
-    "Dos ciudades, distintas maneras de escuchar",
-    width / 2, height * 0.16,
-    constrain(width * 0.031, 16, 37),
-    "#F1F4FA", true
-  );
-
-  const r = min(width * 0.18, height * 0.21);
-  const y = height * 0.46;
-
-  [
-    { nombre: "Valparaíso", color: "#438BFF", x: width * 0.29 },
-    { nombre: "Buenos Aires", color: "#38E8AD", x: width * 0.71 }
-  ].forEach((opcion, i) => {
-    const encima =
-      dist(mouseX, mouseY, opcion.x, y) < r * 1.1;
-
-    manchaSonora(
-      opcion.x, y, r * (encima ? 1.08 : 1),
-      opcion.color, 0.88, i * 2.4
-    );
-
-    textoSonoro(
-      opcion.nombre,
-      opcion.x, y + r * 1.25 + 26,
-      constrain(width * 0.024, 15, 29),
-      "#EFF3FB", true
-    );
-
-    zonaCircularSonora(opcion.x, y, r * 1.1, () => {
-      navegarSonoro("lugares", () => sCiudad = i);
-    });
-  });
-
-  botonSonoro(
-    "¿Quieres ver la comparación de ambas ciudades?",
-    width / 2, height * 0.87,
-    () => navegarSonoro("comparar", () => {
-      sFiltro = -1;
-      sCompDatos = false;
-      sCompPercepcion = false;
-      sOpinionComp = [-1, -1];
-      sPaginaComp = [0, 0];
-    })
-  );
-}
-
-// LUGARES
-
-function lugaresSonoros() {
-  enlaceSonoro(
-    "‹ Ciudades", 70, 28,
-    () => navegarSonoro("ciudades")
-  );
-
-  const ciudad = CIUDADES[sCiudad];
-
-  textoSonoro(
-    ciudad.nombre,
-    width / 2, height * 0.16,
-    constrain(width * 0.04, 25, 46),
-    "#F1F4FA", true
-  );
-
-  textoSonoro(
-    sCiudad === 0
-      ? "Selecciona un sector"
-      : "Una jornada del artefacto en cada lugar",
-    width / 2, height * 0.25,
-    width < 600 ? 10 : 13,
-    "#A8B6CA"
-  );
-
-  const cantidad = ciudad.lugares.length;
-  const r = min(width / (cantidad * 2.6), height * 0.21);
-  const y = height * 0.52;
-
-  ciudad.lugares.forEach((lugar, i) => {
-    const x = width * (i + 0.5) / cantidad;
-    const encima = dist(mouseX, mouseY, x, y) < r * 1.1;
-
-    if (sCiudad === 0) {
-      manchaSonora(
-        x, y, r * (encima ? 1.1 : 1),
-        lugar.color, 0.95, i * 2.3
-      );
-    } else {
-      grupoArtefactoSonoro(
-        i, x, y, r * 2.1, r * 1.8, 0.90, false
-      );
-    }
-
-    textoSonoro(
-      lugar.nombre,
-      x, y + r * 1.3 + 25,
-      constrain(width * 0.018, 11, 23),
-      "#F1F4FA", true
-    );
-
-    zonaCircularSonora(x, y, r * 1.15, () => {
-      sLugar = i;
-      sFiltro = -1;
-      sRegistro = false;
-      sPercepcion = false;
-      sOpinion = -1;
-      sPaginaFrase = 0;
-      sPaginaFicha = 0;
-
-      sExpansion = {
-        x, y, r,
-        color: lugar.color,
-        semilla: i * 2.3,
-        progreso: 0
-      };
-    });
-  });
-}
-
-function dibujarExpansionSonora(dt) {
-  sExpansion.progreso = min(
-    1, sExpansion.progreso + dt / 1.05
-  );
-
-  const p = sExpansion.progreso;
-  const suave = p * p * (3 - 2 * p);
-
-  manchaSonora(
-    lerp(sExpansion.x, width / 2, suave),
-    lerp(sExpansion.y, height / 2, suave),
-    lerp(
-      sExpansion.r,
-      Math.hypot(width, height) * 1.8,
-      suave
-    ),
-    sExpansion.color,
-    1,
-    sExpansion.semilla
-  );
-
-  if (p > 0.7) {
-    noStroke();
-    fill(6, 10, 19, map(p, 0.7, 1, 0, 255));
-    rect(0, 0, width, height);
-  }
-
-  if (p >= 1) {
-    sExpansion = null;
-    sVista = "sector";
-  }
-}
-
-// CÁLCULOS
-
-function resumenSonoro(ciudad, lugar, periodo = null) {
-  const filas = ciudad === 0
-    ? FICHAS_VALPO
-        .filter(f =>
-          f[0] === lugar &&
-          (
-            periodo === null ||
-            (f[1] < 13 ? 0 : 1) === periodo
-          )
-        )
-        .map(f => ({ cats: f[2], db: f[3] }))
-    : FICHAS_BA.filter(f => f.lugar === lugar);
-
-  const frecuencias = FUENTES.map((_, cat) =>
-    filas.length
-      ? filas.filter(f => f.cats.includes(cat)).length /
-        filas.length
-      : 0
-  );
-
-  const db = filas.length
-    ? filas.reduce((s, f) => s + f.db, 0) / filas.length
-    : null;
-
-  return { frecuencias, db };
-}
-
-function porcentajesOpinionSonora(ciudad, lugar) {
-  const valores = ciudad === 0
-    ? VALORACIONES_VALPO[lugar]
-    : FICHAS_BA
-        .filter(f => f.lugar === lugar)
-        .map(f => f.agrado <= 2 ? 2 : f.agrado === 3 ? 1 : 0);
-
-  return [0, 1, 2].map(grupo =>
-    valores.length
-      ? valores.filter(v => v === grupo).length / valores.length
-      : 0
-  );
-}
-
-function frasesOpinionSonora(ciudad, lugar, grupo) {
-  let frases;
-
-  if (ciudad === 0) {
-    frases = FRASES_VALPO[lugar].map(f => ({
-      texto: f.texto,
-      grupo: f.grupo,
-      valor: f.valor,
-      id: f.id
-    }));
-  } else {
-    frases = FICHAS_BA
-      .filter(f => f.lugar === lugar)
-      .map(f => ({
-        texto: f.texto,
-        grupo: f.agrado <= 2 ? 2 : f.agrado === 3 ? 1 : 0,
-        valor: `Agrado del observador: ${f.agrado}/5`,
-        id: f.id
-      }));
-  }
-
-  if (grupo !== -1) {
-    frases = frases.filter(f => f.grupo === grupo);
-  }
-
-  return frases;
-}
-
-// NUBES DE MANCHAS
-
-function grupoFichasSonoro(
-  resumen, x, y, w, h,
-  atenuado = false, interactivo = true
-) {
-  const categorias = [];
-
-  resumen.frecuencias.forEach((f, cat) => {
-    for (let j = 0; j < round(f * 10); j++) {
-      categorias.push(cat);
-    }
-  });
-
-  const elementos = categorias
-    .map((cat, i) => ({
-      cat,
-      clave: restoSonoro(i * 0.618033 + cat * 0.217, 1)
-    }))
-    .sort((a, b) => a.clave - b.clave)
-    .map((item, i) => {
-      const a = i * 2.399963;
-      const d = sqrt((i + 0.6) / categorias.length);
-
-      return {
-        cat: item.cat,
-        x: cos(a) * d * 0.36,
-        y: sin(a) * d * 0.29,
-        r: [0.105, 0.12, 0.135][i % 3],
-        semilla: i * 0.83 + item.cat * 2
-      };
-    })
-    .sort((a, b) =>
-      Number(a.cat === sFiltro) - Number(b.cat === sFiltro)
-    );
-
-  elementos.forEach(m => {
-    const px = x + m.x * w + sin(sTiempo * 0.28 + m.semilla) * 3;
-    const py = y + m.y * h;
-    const r = min(w, h) * m.r;
-    const activa = sFiltro === -1 || sFiltro === m.cat;
-
-    const opacidad = atenuado
-      ? (activa ? 0.25 : 0.05)
-      : (activa ? 0.91 : 0.12);
-
-    manchaSonora(
-      px, py, r, FUENTES[m.cat].color,
-      opacidad, m.semilla
-    );
-
-    if (interactivo && !atenuado && activa) {
-      zonaCircularSonora(
-        px, py, r,
-        () => seleccionarFuenteSonora(m.cat)
-      );
-    }
-  });
-}
-
-function grupoArtefactoSonoro(
-  lugar, x, y, w, h, opacidad, interactivo = true
-) {
-  // Misma cantidad ilustrativa por categoría.
-  // No equivale al conteo de las fotografías.
-  const elementos = [];
-
-  for (let cat = 0; cat < 4; cat++) {
-    for (let j = 0; j < 3; j++) {
-      const i = cat * 3 + j;
-      const a = i * 2.399963 + lugar * 0.7;
-      const d = sqrt((i + 0.7) / 12);
-
-      elementos.push({
-        cat,
-        x: cos(a) * d * 0.35,
-        y: sin(a) * d * 0.28,
-        r: [0.13, 0.15, 0.12][j],
-        semilla: i * 0.83
-      });
-    }
-  }
-
-  elementos.sort((a, b) =>
-    Number(a.cat === sFiltro) - Number(b.cat === sFiltro)
-  );
-
-  elementos.forEach(m => {
-    const activa = sFiltro === -1 || sFiltro === m.cat;
-    const px = x + m.x * w + sin(sTiempo * 0.25 + m.semilla) * 3;
-    const py = y + m.y * h;
-    const r = min(w, h) * m.r;
-
-    manchaSonora(
-      px, py, r, FUENTES[m.cat].color,
-      opacidad * (activa ? 1 : 0.15),
-      m.semilla
-    );
-
-    if (interactivo && activa) {
-      zonaCircularSonora(
-        px, py, r,
-        () => seleccionarFuenteSonora(m.cat)
-      );
-    }
-  });
-}
-
-// SECTOR INDIVIDUAL
-
-function sectorSonoro() {
-  const abierta = sRegistro || sPercepcion;
-  fondoSectorSonoro(abierta);
-
-  if (abierta) {
-    noStroke();
-    fill(6, 10, 19, 110);
-    rect(0, height * 0.23, width, height * 0.77);
-  }
-
-  enlaceSonoro(
-    "‹ Sectores", 70, 28,
-    () => navegarSonoro("lugares")
-  );
-
-  textoSonoro(
-    CIUDADES[sCiudad].lugares[sLugar].nombre,
-    width / 2, height * 0.085,
-    constrain(width * 0.032, 22, 38),
-    "#F2F5FB", true
-  );
-
-  botonSonoro(
-    "Datos del registro",
-    width * 0.33, height * 0.17,
-    () => sRegistro = !sRegistro,
-    sRegistro
-  );
-
-  botonSonoro(
-    "Cómo se percibió",
-    width * 0.68, height * 0.17,
-    () => sPercepcion = !sPercepcion,
-    sPercepcion
-  );
-
-  if (!abierta) {
-    leyendaSonora(height * 0.83);
-
-    textoSonoro(
-      sCiudad === 0
-        ? "Abre una capa o combina las dos."
-        : "Una jornada del artefacto · Composición ilustrativa",
-      width / 2, height * 0.94,
-      width < 600 ? 9 : 12,
-      "#92A3BD"
-    );
-
-    return;
-  }
-
-  const y = height * 0.29;
-  const h = height * 0.57;
-
-  if (sRegistro && sPercepcion) {
-    stroke(75, 92, 118, 90);
-    strokeWeight(1);
-    line(width / 2, height * 0.25, width / 2, height * 0.91);
-    noStroke();
-
-    panelRegistroSonoro({
-      x: width * 0.25, w: width * 0.44, y, h
-    });
-
-    panelOpinionSonora({
-      x: width * 0.75, w: width * 0.43, y, h
-    });
-  } else {
-    const panel = {
-      x: width / 2, w: min(width * 0.84, 1000), y, h
-    };
-
-    if (sRegistro) panelRegistroSonoro(panel);
-    else panelOpinionSonora(panel);
-  }
-
-  leyendaSonora(height * 0.95);
-
-  if (sFiltro !== -1) {
-    enlaceSonoro("Ver todos", width - 65, 28, () => {
-      sFiltro = -1;
-    });
-  }
-}
-
-function fondoSectorSonoro(atenuado) {
-  if (sCiudad === 1) {
-    grupoArtefactoSonoro(
-      sLugar, width / 2, height * 0.49,
-      width * 0.78, height * 0.55,
-      atenuado ? 0.25 : 0.92,
-      !atenuado
-    );
-
-    if (!atenuado) {
-      textoSonoro(
-        "Registro del artefacto",
-        width / 2, height * 0.29,
-        19, "#D6E1F2", true
-      );
-
-      textoSonoro(
-        "Cuatro colores presentes · Sin conteo digitalizado",
-        width / 2, height * 0.73,
-        width < 600 ? 9 : 12,
-        "#8D9FBA"
-      );
-    }
-
-    return;
-  }
-
-  for (let periodo = 0; periodo < 2; periodo++) {
-    const x = width * (periodo === 0 ? 0.26 : 0.74);
-    const resumen = resumenSonoro(0, sLugar, periodo);
-
-    if (!atenuado) {
-      textoSonoro(
-        periodo === 0 ? "Mañana" : "Tarde",
-        x, height * 0.30,
-        constrain(width * 0.027, 18, 29),
-        "#E8EDF7", true
-      );
-    }
-
-    grupoFichasSonoro(
-      resumen, x, height * 0.49,
-      width * 0.43, height * 0.43,
-      atenuado, !atenuado
-    );
-
-    if (!atenuado) {
-      textoSonoro(
-        `${resumen.db.toFixed(1)} dB`,
-        x, height * 0.70, 19, "#B9C6DB"
-      );
-
-      textoSonoro(
-        "Media de promedios por ficha",
-        x, height * 0.745,
-        width < 600 ? 8 : 11,
-        "#7E90AD"
-      );
-    }
-  }
-}
-
-// DATOS INDIVIDUALES
-
-function panelRegistroSonoro(p) {
-  textoSonoro(
-    "Datos del registro", p.x, p.y,
-    constrain(p.w * 0.055, 15, 24),
-    "#F0F4FA", true
-  );
-
-  if (sCiudad === 1) {
-    registroBuenosAiresSonoro(p);
-    return;
-  }
-
-  textoSonoro(
-    "Frecuencia relativa de aparición (%)",
-    p.x, p.y + p.h * 0.10,
-    constrain(p.w * 0.028, 8, 12),
-    "#96A8C1"
-  );
-
-  const xEtiqueta = p.x - p.w * 0.28;
-  const xAM = p.x + p.w * 0.14;
-  const xPM = p.x + p.w * 0.38;
-
-  textoSonoro(
-    "Mañana", xAM, p.y + p.h * 0.23,
-    constrain(p.w * 0.034, 10, 15),
-    "#D5E0F0", true
-  );
-
-  textoSonoro(
-    "Tarde", xPM, p.y + p.h * 0.23,
-    constrain(p.w * 0.034, 10, 15),
-    "#D5E0F0", true
-  );
-
-  const am = resumenSonoro(0, sLugar, 0);
-  const pm = resumenSonoro(0, sLugar, 1);
-
-  FUENTES.forEach((f, i) => {
-    const y = p.y + p.h * (0.36 + i * 0.13);
-    const activa = sFiltro === -1 || sFiltro === i;
-    const c = activa ? f.color : "#586780";
-
-    textoSonoro(
-      f.nombre, xEtiqueta, y,
-      constrain(p.w * 0.037, 10, 17),
-      c, sFiltro === i
-    );
-
-    textoSonoro(
-      `${round(am.frecuencias[i] * 100)}%`,
-      xAM, y,
-      constrain(p.w * 0.049, 14, 23),
-      c, true
-    );
-
-    textoSonoro(
-      `${round(pm.frecuencias[i] * 100)}%`,
-      xPM, y,
-      constrain(p.w * 0.049, 14, 23),
-      c, true
-    );
-
-    zonaRectSonora(
-      p.x - p.w / 2, y - p.h * 0.055,
-      p.w, p.h * 0.11,
-      () => seleccionarFuenteSonora(i)
-    );
-  });
-
-  textoSonoro(
-    "Una ficha puede incluir varias categorías.",
-    p.x, p.y + p.h * 0.95,
-    constrain(p.w * 0.025, 8, 11),
-    "#8799B5"
-  );
-}
-
-function registroBuenosAiresSonoro(p) {
-  textoSonoro(
-    "Artefacto · Jornada en este lugar",
-    p.x, p.y + p.h * 0.10,
-    constrain(p.w * 0.028, 8, 12),
-    "#96A8C1"
-  );
-
-  FUENTES.forEach((f, i) => {
-    const y = p.y + p.h * (0.24 + i * 0.105);
-    const activa = sFiltro === -1 || sFiltro === i;
-    const c = activa ? f.color : "#586780";
-
-    textoSonoro(
-      f.nombre, p.x - p.w * 0.23, y,
-      constrain(p.w * 0.036, 10, 16),
-      c, sFiltro === i
-    );
-
-    textoSonoro(
-      "Presente", p.x + p.w * 0.25, y,
-      constrain(p.w * 0.033, 10, 15), c
-    );
-
-    zonaRectSonora(
-      p.x - p.w / 2, y - p.h * 0.045,
-      p.w, p.h * 0.09,
-      () => seleccionarFuenteSonora(i)
-    );
-  });
-
-  const fichas = FICHAS_BA.filter(f => f.lugar === sLugar);
-  const ficha = fichas[restoSonoro(sPaginaFicha, fichas.length)];
-
-  textoSonoro(
-    "Ficha de terreno de apoyo",
-    p.x, p.y + p.h * 0.69,
-    constrain(p.w * 0.030, 9, 13),
-    "#AABAD2", true
-  );
-
-  textStyle(NORMAL);
-  textSize(constrain(p.w * 0.032, 10, 15));
-
-  parrafoSonoro(
-    `${ficha.fuente} · ${ficha.db} dB`,
-    p.x, p.y + p.h * 0.78,
-    p.w * 0.91, "#D1DDED"
-  );
-
-  botonSonoro(
-    "Otra ficha",
-    p.x, p.y + p.h * 0.88,
-    () => sPaginaFicha++
-  );
-
-  textoSonoro(
-    `${ficha.id} · Medición de esa ficha`,
-    p.x, p.y + p.h * 0.98,
-    constrain(p.w * 0.024, 8, 10),
-    "#7C90AD"
-  );
-}
-
-// CARITAS
-
-function dibujarCaraSonora(
-  x, y, r, grupo, hex, opacidad, seleccionada = false
-) {
-  const ctx = drawingContext;
-  const c = color(hex);
-  const rgb = `${red(c)},${green(c)},${blue(c)}`;
-
-  ctx.save();
-  ctx.fillStyle = `rgba(${rgb},${0.10 + opacidad * 0.16})`;
-  ctx.strokeStyle = `rgba(${rgb},${opacidad})`;
-  ctx.lineWidth = seleccionada ? 2.3 : 1.5;
-
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TWO_PI);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = `rgba(${rgb},${opacidad})`;
-
-  for (const lado of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(
-      x + lado * r * 0.30,
-      y - r * 0.20,
-      max(1, r * 0.085),
-      0, TWO_PI
-    );
-    ctx.fill();
-  }
-
-  ctx.beginPath();
-
-  if (grupo === 0) {
-    ctx.moveTo(x - r * 0.38, y + r * 0.15);
-    ctx.quadraticCurveTo(
-      x, y + r * 0.65,
-      x + r * 0.38, y + r * 0.15
-    );
-  } else if (grupo === 1) {
-    ctx.moveTo(x - r * 0.32, y + r * 0.30);
-    ctx.lineTo(x + r * 0.32, y + r * 0.30);
-  } else {
-    ctx.moveTo(x - r * 0.38, y + r * 0.42);
-    ctx.quadraticCurveTo(
-      x, y - r * 0.03,
-      x + r * 0.38, y + r * 0.42
-    );
-  }
-
-  ctx.stroke();
-  ctx.restore();
-}
-
-function filaCarasSonoras(
-  ciudad, lugar, x, y, w, r,
-  seleccion, accion, compacta = false
-) {
-  const porcentajes = porcentajesOpinionSonora(ciudad, lugar);
-
-  GRUPOS.forEach((grupo, i) => {
-    const cx = x + (i - 1) * w * 0.32;
-    const activa = seleccion === i;
-
-    dibujarCaraSonora(
-      cx, y,
-      r * (activa ? 1.10 : 1),
-      i, grupo.color,
-      0.25 + porcentajes[i] * 0.75,
-      activa
-    );
-
-    textoSonoro(
-      `${round(porcentajes[i] * 100)}%`,
-      cx, y + r + (compacta ? 9 : 15),
-      compacta ? 10 : 14,
-      grupo.color, true
-    );
-
-    textoSonoro(
-      grupo.nombre,
-      cx, y + r + (compacta ? 23 : 34),
-      compacta ? 8 : 10,
-      "#92A5C0"
-    );
-
-    zonaRectSonora(
-      cx - w * 0.14,
-      y - r - 8,
-      w * 0.28,
-      r * 2 + (compacta ? 39 : 51),
-      () => accion(i)
-    );
-  });
-}
-
-// PERCEPCIÓN INDIVIDUAL
-
-function panelOpinionSonora(p) {
-  textoSonoro(
-    "Cómo se percibió", p.x, p.y,
-    constrain(p.w * 0.055, 15, 24),
-    "#F0F4FA", true
-  );
-
-  textoSonoro(
-    sCiudad === 0
-      ? "Encuestas ciudadanas"
-      : "Evaluaciones del grupo en las fichas",
-    p.x, p.y + p.h * 0.10,
-    constrain(p.w * 0.027, 8, 12),
-    "#96A8C1"
-  );
-
-  const radio = min(p.w * 0.065, p.h * 0.072);
-
-  filaCarasSonoras(
-    sCiudad, sLugar,
-    p.x, p.y + p.h * 0.27,
-    p.w * 0.88,
-    radio,
-    sOpinion,
-    grupo => {
-      sOpinion = sOpinion === grupo ? -1 : grupo;
-      sPaginaFrase = 0;
-    }
-  );
-
-  if (sOpinion === -1) {
-    textoSonoro(
-      "Toca una cara para leer una experiencia.",
-      p.x, p.y + p.h * 0.64,
-      constrain(p.w * 0.032, 10, 15),
-      "#90A4C0"
-    );
-  } else {
-    const frases = frasesOpinionSonora(sCiudad, sLugar, sOpinion);
-
-    if (frases.length) {
-      const frase = frases[
-        restoSonoro(sPaginaFrase, frases.length)
-      ];
-
-      textStyle(NORMAL);
-      textSize(constrain(p.w * 0.043, 12, 21));
-
-      parrafoSonoro(
-        `“${frase.texto}”`,
-        p.x, p.y + p.h * 0.64,
-        p.w * 0.90, "#E0E8F5"
-      );
-
-      textoSonoro(
-        frase.valor,
-        p.x, p.y + p.h * 0.82,
-        constrain(p.w * 0.029, 9, 14),
-        GRUPOS[sOpinion].color, true
-      );
-
-      if (frases.length > 1) {
-        enlaceSonoro(
-          "Otra frase",
-          p.x, p.y + p.h * 0.91,
-          () => sPaginaFrase++
+        abajo.unshift(
+          `${horizontal.toFixed(2)},` +
+          `${(130 + amplitud).toFixed(2)}`
         );
       }
 
-      textoSonoro(
-        frase.id,
-        p.x, p.y + p.h * 0.99,
-        constrain(p.w * 0.024, 8, 10),
-        "#7185A4"
-      );
-    } else {
-      textStyle(NORMAL);
-      textSize(constrain(p.w * 0.034, 10, 16));
+      const forma =
+        `M${arriba.join(" L")} ` +
+        `L${abajo.join(" L")}Z`;
 
-      parrafoSonoro(
-        "Sin frase seleccionada disponible para esta valoración.",
-        p.x, p.y + p.h * 0.66,
-        p.w * 0.88, "#9BAEC7"
-      );
-    }
-  }
+      return `
+        <g
+          class="aura-capa"
+          style="--demora:${indice * -1.8}s"
+        >
+          <path
+            class="aura-halo"
+            d="${forma}"
+            fill="url(#${degradado})"
+          />
 
-  textoSonoro(
-    sCiudad === 0
-      ? "Valoración del sector · Sin asignación horaria"
-      : "1–2 desagrado · 3 neutralidad · 4–5 agrado",
-    p.x, p.y + p.h * 1.065,
-    constrain(p.w * 0.021, 7, 10),
-    "#7185A4"
-  );
+          <path
+            class="aura-cuerpo"
+            d="${forma}"
+            fill="url(#${degradado})"
+          />
+
+          <path
+            class="aura-interior"
+            d="${forma}"
+            fill="url(#${degradado})"
+          />
+        </g>
+      `;
+    })
+    .join("");
+
+  return `
+    <figure class="wave">
+      <svg
+        class="onda-visible"
+        viewBox="0 0 720 260"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          ${definiciones.join("")}
+        </defs>
+
+        <path
+          d="M25 130H695"
+          stroke="#555968"
+          stroke-opacity=".12"
+        />
+
+        ${capas}
+      </svg>
+    </figure>
+  `;
 }
 
-// COMPARATIVA
-
-function comparativaSonora() {
-  const abierta = sCompDatos || sCompPercepcion;
-
-  fondoComparativaSonora(abierta);
-
-  if (abierta) {
-    noStroke();
-    fill(6, 10, 19, 180);
-    rect(0, height * 0.34, width, height * 0.66);
-  }
-
-  enlaceSonoro(
-    "‹ Ciudades", 70, 28,
-    () => navegarSonoro("ciudades")
-  );
-
-  textoSonoro(
-    "Comparar los paisajes sonoros",
-    width / 2, height * 0.09,
-    constrain(width * 0.031, 18, 36),
-    "#F2F5FB", true
-  );
-
-  botonSonoro(
-    "Datos del registro",
-    width * 0.33, height * 0.18,
-    () => sCompDatos = !sCompDatos,
-    sCompDatos
-  );
-
-  botonSonoro(
-    "Cómo se percibió",
-    width * 0.68, height * 0.18,
-    () => sCompPercepcion = !sCompPercepcion,
-    sCompPercepcion
-  );
-
-  textoSonoro(
-    "Valparaíso",
-    width * 0.25, height * 0.30,
-    constrain(width * 0.022, 15, 26),
-    "#DCE6F5", true
-  );
-
-  textoSonoro(
-    "Buenos Aires",
-    width * 0.75, height * 0.30,
-    constrain(width * 0.022, 15, 26),
-    "#DCE6F5", true
-  );
-
-  if (!abierta) {
-    selectoresComparacionSonora(height * 0.72);
-
-    textoSonoro(
-      "Fichas · Mañana y tarde agrupadas",
-      width * 0.25, height * 0.80,
-      width < 650 ? 8 : 12,
-      "#8FA1BC"
-    );
-
-    textoSonoro(
-      "Artefacto · Una jornada",
-      width * 0.75, height * 0.80,
-      width < 650 ? 8 : 12,
-      "#8FA1BC"
-    );
-
-    textoSonoro(
-      "Abre una capa o combina las dos.",
-      width / 2, height * 0.93,
-      width < 650 ? 10 : 13,
-      "#9FB0C9"
-    );
-
-    return;
-  }
-
-  stroke(56, 74, 100, 100);
-  strokeWeight(1);
-  line(width / 2, height * 0.35, width / 2, height * 0.86);
-  noStroke();
-
-  const ambas = sCompDatos && sCompPercepcion;
-
-  if (sCompDatos) {
-    datosVisualesComparados(
-      height * 0.37,
-      ambas ? height * 0.255 : height * 0.44
-    );
-  }
-
-  if (sCompPercepcion) {
-    opinionesVisualesComparadas(
-      ambas ? height * 0.68 : height * 0.39,
-      ambas ? height * 0.18 : height * 0.43,
-      ambas
-    );
-  }
-
-  selectoresComparacionSonora(height * 0.925);
-
-  textoSonoro(
-    "Sectores seleccionados · Encuestas y evaluaciones del grupo tienen distinto origen",
-    width / 2, height * 0.985,
-    width < 650 ? 7 : 10,
-    "#7286A5"
-  );
+function miniOnda(color) {
+  return `
+    <svg
+      viewBox="0 0 80 32"
+      aria-hidden="true"
+      style="width:44px;height:24px;color:${color}"
+    >
+      <path
+        d="
+          M0 16 L15 16 L20 11 L24 23
+          L29 5 L34 28 L39 2 L44 27
+          L49 8 L54 22 L59 12 L64 16 L80 16
+        "
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+      />
+    </svg>
+  `;
 }
 
-function fondoComparativaSonora(atenuado) {
-  grupoFichasSonoro(
-    resumenSonoro(0, sCompValpo),
-    width * 0.25, height * 0.53,
-    width * 0.40, height * 0.33,
-    atenuado, false
-  );
-
-  grupoArtefactoSonoro(
-    sCompBA,
-    width * 0.75, height * 0.53,
-    width * 0.40, height * 0.33,
-    atenuado ? 0.22 : 0.90,
-    false
-  );
+function legenda() {
+  return `
+    <div class="legend">
+      ${CATEGORIAS.map(categoria => `
+        <span class="legend-item">
+          ${miniOnda(categoria.color)}
+          ${categoria.nombre}
+        </span>
+      `).join("")}
+    </div>
+  `;
 }
 
-function selectoresComparacionSonora(y) {
-  botonSonoro(
-    CIUDADES[0].lugares[sCompValpo].nombre + " ›",
-    width * 0.25, y,
-    () => {
-      sCompValpo = (sCompValpo + 1) % 3;
-      sOpinionComp[0] = -1;
-      sPaginaComp[0] = 0;
-    }
-  );
+function face(tipo) {
+  const color =
+    tipo === "FELIZ"
+      ? "#34d399"
+      : tipo === "TRISTE"
+        ? "#f87171"
+        : "#fbbf24";
 
-  botonSonoro(
-    CIUDADES[1].lugares[sCompBA].nombre + " ›",
-    width * 0.75, y,
-    () => {
-      sCompBA = (sCompBA + 1) % 2;
-      sOpinionComp[1] = -1;
-      sPaginaComp[1] = 0;
-    }
-  );
+  const boca =
+    tipo === "FELIZ"
+      ? "M8 17 Q15 25 22 17"
+      : tipo === "TRISTE"
+        ? "M8 22 Q15 14 22 22"
+        : "M9 20 L21 20";
+
+  return `
+    <svg
+      class="face"
+      viewBox="0 0 30 30"
+      aria-hidden="true"
+      fill="none"
+      stroke="${color}"
+      stroke-width="1.5"
+    >
+      <circle cx="15" cy="15" r="13.5"/>
+
+      <circle
+        cx="10"
+        cy="11"
+        r="1"
+        fill="${color}"
+      />
+
+      <circle
+        cx="20"
+        cy="11"
+        r="1"
+        fill="${color}"
+      />
+
+      <path d="${boca}"/>
+    </svg>
+  `;
 }
 
-// FUENTES COMPARADAS COMO MANCHAS
+function cita(objeto, enComparacion = false) {
+  const texto = objeto.texto.replace(
+    /^Síntesis del grupo:\s*/,
+    ""
+  );
 
-function datosVisualesComparados(y, alto) {
-  const compacta = sCompDatos && sCompPercepcion;
+  const tipo = objeto.esLiteral
+    ? (
+        enComparacion
+          ? "Frase destacada"
+          : "Frase destacada de encuesta"
+      )
+    : objeto.origen === "observacion"
+      ? "Síntesis de observación"
+      : "Síntesis del grupo";
 
-  const resumenes = [
-    resumenSonoro(0, sCompValpo),
-    resumenSonoro(1, sCompBA)
+  return `
+    <p class="quote ${objeto.esLiteral ? "literal" : ""}">
+      ${esc(texto)}
+    </p>
+
+    <p class="source">
+      ${esc(tipo)}
+    </p>
+  `;
+}
+
+function percepcion(datos) {
+  const valores = [
+    ["Agrado", "FELIZ", datos.agrado],
+    ["Neutralidad", "NEUTRA", datos.neutro],
+    ["Desagrado", "TRISTE", datos.desagrado]
   ];
 
-  const radioMax = min(width * 0.057, alto * 0.19);
+  return `
+    <section class="perception">
+      <h4>
+        ${
+          datos.aproximado
+            ? "Percepción por sonido · aproximación"
+            : "Percepción general de los sectores"
+        }
+      </h4>
 
-  resumenes.forEach((resumen, ciudad) => {
-    const centroX = width * (ciudad === 0 ? 0.25 : 0.75);
+      <div class="perception-grid">
+        ${valores.map(
+          ([etiqueta, tipo, porcentaje]) => `
+            <div class="perception-item">
+              ${face(tipo)}
 
-    textoSonoro(
-      `${resumen.db.toFixed(1)} dB`,
-      centroX, y,
-      compacta ? 16 : 23,
-      "#9DAFC9"
+              <strong>
+                ${esc(porcentaje)}
+              </strong>
+
+              ${
+                datos.aproximado
+                  ? '<small class="approx-label">aprox.</small>'
+                  : ""
+              }
+
+              <span>
+                ${etiqueta}
+              </span>
+            </div>
+          `
+        ).join("")}
+      </div>
+
+      <p class="source">
+        ${esc(datos.alcance)}
+      </p>
+    </section>
+  `;
+}
+
+function percepcionComparativa(clave) {
+  if (fuente < 0) {
+    return percepcion(
+      clave === "valpo"
+        ? DATOS.comparacion.percepcionValpo
+        : DATOS.comparacion.percepcionBsAs
+    );
+  }
+
+  const aproximacion = clave === "valpo"
+    ? APROXIMACION_VALPO[fuente]
+    : APROXIMACION_BA[fuente];
+
+  return percepcion({
+    ...aproximacion,
+    aproximado: true,
+    alcance:
+      "Síntesis aproximada del instrumento participativo."
+  });
+}
+
+function listaGeneral(clave) {
+  const nombreCiudad =
+    clave === "valpo"
+      ? "Valparaíso"
+      : "Buenos Aires";
+
+  return DATOS.ciudades[nombreCiudad].flatMap(
+    sector => sector.citas
+  );
+}
+
+function datosComparacion(clave) {
+  return {
+    citas: fuente < 0
+      ? listaGeneral(clave)
+      : FRASES_POR_SONIDO[fuente][clave]
+  };
+}
+
+/* =====================================================
+   NAVEGACIÓN
+   ===================================================== */
+
+function ir(siguiente, guardar = true) {
+  clearTimeout(transicion);
+
+  if (guardar) {
+    historial.push({
+      vista,
+      ciudad,
+      fuente,
+      etapa,
+      y: scrollY
+    });
+  }
+
+  vista = siguiente;
+
+  render();
+
+  scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+
+  actualizarAudio();
+}
+
+function back() {
+  if (
+    vista === "comparacion" &&
+    etapa === "detalle"
+  ) {
+    abrirOnda();
+    return;
+  }
+
+  const anterior = historial.pop();
+
+  if (!anterior) {
+    ir("inicio", false);
+    return;
+  }
+
+  ciudad = anterior.ciudad;
+  fuente = anterior.fuente;
+  etapa = anterior.etapa;
+
+  ir(anterior.vista, false);
+
+  requestAnimationFrame(() => {
+    scrollTo({
+      top: anterior.y,
+      behavior: "instant"
+    });
+  });
+}
+
+function actualizarTop() {
+  document.querySelector("#top").hidden =
+    scrollY < 240;
+}
+
+/* =====================================================
+   PANTALLAS
+   ===================================================== */
+
+function render() {
+  volumenes = [];
+
+  document.body.dataset.pantalla = vista;
+
+  document.querySelector(".navigation").hidden = false;
+
+  document.querySelector("#back").hidden =
+    vista === "inicio";
+
+  document.querySelector("#home").hidden =
+    vista === "inicio";
+
+  document.querySelector("#back").textContent =
+    vista === "sectores"
+      ? "↑ Cambiar ciudad"
+      : "↑ Volver";
+
+  if (vista === "inicio") {
+    renderInicio();
+  }
+
+  if (vista === "introduccion") {
+    renderIntroduccion();
+  }
+
+  if (vista === "ciudades") {
+    renderCiudades();
+  }
+
+  if (vista === "sectores") {
+    renderSectores();
+  }
+
+  if (vista === "comparacion") {
+    if (etapa === "onda") {
+      renderPortal();
+    } else {
+      renderDetalle();
+    }
+  }
+
+  if (vista === "creditos") {
+    renderCreditos();
+  }
+
+  iniciarGraficos();
+  actualizarTop();
+  actualizarBotonAudio();
+  updateAudioStatus();
+}
+
+function renderInicio() {
+  app.innerHTML = `
+    <section class="hero">
+      ${onda([0.95, 0.95, 0.95, 0.95])}
+
+      <p class="kicker">
+        Percepción sonora
+      </p>
+
+      <h1>
+        ¿Qué sonidos caracterizan al Barrio Puerto
+        de Valparaíso y Buenos Aires?
+      </h1>
+
+      <div class="hero-footer">
+        ${button(
+          'Explorar el proyecto <span aria-hidden="true">↓</span>',
+          "introduccion",
+          "",
+          "button down"
+        )}
+      </div>
+    </section>
+  `;
+}
+
+function renderIntroduccion() {
+  app.innerHTML = `
+    <section class="page intro">
+      ${onda([0.95, 0.95, 0.95, 0.95], 1.1)}
+
+      <h2>
+        Escuchar para reconocer un lugar
+      </h2>
+
+      <p>
+        Un lugar también se reconoce por lo que se escucha.
+        Las voces, el tránsito, la naturaleza y la actividad
+        portuaria se mezclan y forman paisajes sonoros distintos.
+        Desde esa experiencia surge la pregunta:
+        ¿qué sonidos caracterizan cada lugar?
+      </p>
+
+      <p>
+        Un mismo nivel de sonido puede sentirse de formas
+        distintas. Su origen, las características del espacio
+        y lo que hacemos en él influyen en cómo lo percibimos:
+        algunos sonidos acompañan una pausa, otros dificultan
+        conversar o nos hacen seguir de largo.
+      </p>
+
+      <p>
+        A partir de fichas de medición sonora, encuestas en
+        terreno y un instrumento participativo, este proyecto
+        explora esas relaciones en el Barrio Puerto de
+        Valparaíso y Buenos Aires. La visualización reúne
+        registros y experiencias para reconocer cómo se
+        compone y se vive cada paisaje sonoro.
+      </p>
+
+      ${button(
+        "Explorar las ciudades ↓",
+        "ciudades"
+      )}
+    </section>
+  `;
+}
+
+function renderCiudades() {
+  app.innerHTML = `
+    <section class="page">
+      <header class="page-heading">
+        <h2>
+          Dos ciudades, distintas maneras de escuchar
+        </h2>
+
+        <p>
+          Elige una ciudad para explorar sus sectores.
+        </p>
+      </header>
+
+      <div class="city-grid">
+        ${Object.entries(DATOS.ciudades).map(
+          ([nombreCiudad, sectores], indice) => `
+            <button
+              type="button"
+              class="city-choice"
+              data-action="ciudad"
+              data-city="${esc(nombreCiudad)}"
+            >
+              ${onda(
+                indice
+                  ? [0, 0.55, 0.5, 0.7]
+                  : [0.6, 0.7, 0.25, 0.8],
+                indice * 1.7
+              )}
+
+              <h3>
+                ${esc(nombreCiudad)}
+              </h3>
+
+              <p>
+                ${sectores.map(
+                  sector => esc(sector.nombre)
+                ).join(" · ")}
+              </p>
+            </button>
+          `
+        ).join("")}
+      </div>
+
+      <div class="center">
+        ${button(
+          "Comparar Valparaíso y Buenos Aires →",
+          "comparar"
+        )}
+      </div>
+    </section>
+  `;
+}
+
+function renderSectores() {
+  const sectores = DATOS.ciudades[ciudad];
+
+  app.innerHTML = `
+    <section class="page sectors-page">
+      <header class="page-heading">
+        <h2>${esc(ciudad)}</h2>
+      </header>
+
+      ${legenda()}
+
+      <div
+        class="sector-grid"
+        style="--columns:${sectores.length}"
+      >
+        ${sectores.map((sector, indice) => {
+          const clave = `${ciudad}-${indice}`;
+          const abierto = abiertos.has(clave);
+
+          const frase = sector.citas[
+            (indices[clave] || 0) %
+            sector.citas.length
+          ];
+
+          return `
+            <article class="sector">
+              <button
+                type="button"
+                class="sector-toggle"
+                data-action="sector"
+                data-index="${indice}"
+                aria-expanded="${abierto}"
+                aria-controls="body-${indice}"
+              >
+                <h3 class="sector-title">
+                  ${esc(sector.nombre)}
+                </h3>
+
+                ${onda(
+                  sector.pesosColor,
+                  sector.semilla
+                )}
+
+                <p class="sector-hint">
+                  ${
+                    abierto
+                      ? "Cerrar y apagar este ambiente ↑"
+                      : "Explorar y escuchar ↓"
+                  }
+                </p>
+              </button>
+
+              <div
+                class="sector-body"
+                id="body-${indice}"
+                ${abierto ? "" : "hidden"}
+              >
+                <div
+                  class="quote-slot"
+                  id="quote-${indice}"
+                >
+                  ${cita(frase)}
+                </div>
+
+                ${button(
+                  "Otra frase",
+                  "frase-sector",
+                  `data-index="${indice}"`,
+                  "button small"
+                )}
+
+                <div class="metrics">
+                  <p class="db">
+                    ${esc(sector.dbProm)}
+
+                    <small class="db-approx">
+                      aprox.
+                    </small>
+
+                    <span class="db-note">
+                      Nivel medio ambiental registrado
+                    </span>
+                  </p>
+
+                  <p class="mood">
+                    ${face(sector.estadoAnimo)}
+
+                    <span>
+                      ${esc(sector.porcentaje)}
+                      ${esc(sector.etiqueta)}
+                    </span>
+                  </p>
+                </div>
+
+                <p class="description">
+                  ${esc(sector.lineaSonidos)}
+                </p>
+              </div>
+            </article>
+          `;
+        }).join("")}
+      </div>
+
+      <p
+        class="sound-caption"
+        id="scene-audio"
+        role="status"
+      ></p>
+    </section>
+  `;
+}
+
+function renderPortal() {
+  app.innerHTML = `
+    <section class="portal-page">
+      <header class="portal-heading">
+        <p class="kicker">
+          Valparaíso · Buenos Aires
+        </p>
+
+        <h2>
+          Entra en un paisaje sonoro
+        </h2>
+      </header>
+
+      <div class="portal-stage">
+        <canvas
+          id="portal-canvas"
+          tabindex="0"
+          role="button"
+          aria-label="
+            Onda tridimensional. Usa las flechas
+            para elegir entre maquinaria, personas,
+            naturaleza y tránsito. Pulsa Enter para comparar.
+          "
+        ></canvas>
+      </div>
+
+      <p class="portal-hint">
+        Arrastra para girar.
+        Toca un color para explorar ambas ciudades.
+      </p>
+
+      <div class="portal-actions">
+        ${button(
+          "Ver panorama general",
+          "general",
+          "",
+          "text-button"
+        )}
+      </div>
+
+      <div class="keyboard-sources sr-only">
+        ${CATEGORIAS.map(
+          (categoria, indice) => button(
+            categoria.nombre,
+            "elegir",
+            `data-index="${indice}"`
+          )
+        ).join("")}
+      </div>
+
+      <p
+        class="audio-status"
+        id="scene-audio"
+        role="status"
+      ></p>
+    </section>
+  `;
+}
+
+function renderDetalle() {
+  const claves = ["valpo", "buenosAires"];
+  const bloques = claves.map(datosComparacion);
+
+  const titulo = fuente < 0
+    ? "Panorama general"
+    : CATEGORIAS[fuente].nombre;
+
+  function celdas(funcion) {
+    return claves.map(
+      (clave, indice) => `
+        <td>
+          ${funcion(clave, indice)}
+        </td>
+      `
+    ).join("");
+  }
+
+  app.innerHTML = `
+    <section
+      class="page detail-page"
+      style="
+        --selected-color:${
+          fuente < 0
+            ? "#eaedf6"
+            : CATEGORIAS[fuente].color
+        }
+      "
+    >
+      <div
+        class="detail-aura"
+        data-volume="0,1,2,3"
+      >
+        <canvas aria-hidden="true"></canvas>
+      </div>
+
+      <div class="detail-top">
+        ${button(
+          "← Explorar otra fuente",
+          "onda",
+          "",
+          "text-button"
+        )}
+      </div>
+
+      <header class="detail-title">
+        <h2>${titulo}</h2>
+
+        <p>
+          Valparaíso y Buenos Aires · Sectores estudiados
+        </p>
+      </header>
+
+      <p class="mini-resumen">
+        ${
+          fuente < 0
+            ? "Cinco sectores, distintas fuentes y experiencias."
+            : RESUMEN_FUENTES[fuente]
+        }
+      </p>
+
+      <table class="comparison-table">
+        <caption class="sr-only">
+          Comparación de registros y percepciones.
+        </caption>
+
+        <thead>
+          <tr>
+            <th scope="col">
+              <span class="sr-only">
+                Aspecto
+              </span>
+            </th>
+
+            <th scope="col">
+              Valparaíso
+
+              <small>
+                Muelle Prat · Sotomayor · Serrano
+              </small>
+            </th>
+
+            <th scope="col">
+              Buenos Aires
+
+              <small>
+                Puente de la Mujer · Plaza de Mayo
+              </small>
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr>
+            <th scope="row">
+              Las voces
+            </th>
+
+            ${celdas((clave, indice) => {
+              const id = `${fuente}:${clave}`;
+              const lista = bloques[indice].citas;
+
+              const frase = lista[
+                (indices[id] || 0) % lista.length
+              ];
+
+              return `
+                <div id="comparison-quote-${clave}">
+                  ${cita(frase, true)}
+                </div>
+
+                ${
+                  lista.length > 1
+                    ? button(
+                        "Otra frase",
+                        "frase-comparacion",
+                        `data-key="${clave}"`,
+                        "button small"
+                      )
+                    : ""
+                }
+              `;
+            })}
+          </tr>
+
+          <tr>
+            <th scope="row">
+              El registro
+            </th>
+
+            ${celdas(clave => {
+              const decibeles =
+                clave === "buenosAires"
+                  ? "73.0 dB"
+                  : fuente < 0
+                    ? "67.2 dB"
+                    : fuente === 3
+                      ? "70.9 dB"
+                      : fuente === 1
+                        ? "65.0 dB"
+                        : "65.7 dB";
+
+              return `
+                <strong class="table-stat">
+                  ${decibeles}
+
+                  <small class="db-approx">
+                    aprox.
+                  </small>
+                </strong>
+              `;
+            })}
+          </tr>
+
+          <tr>
+            <th scope="row">
+              La percepción
+            </th>
+
+            <td>
+              ${percepcionComparativa("valpo")}
+            </td>
+
+            <td>
+              ${percepcionComparativa("buenosAires")}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      ${
+        fuente < 0
+          ? `
+            <div class="closing-action">
+              ${button(
+                "Conocer más del proyecto →",
+                "creditos"
+              )}
+            </div>
+          `
+          : ""
+      }
+
+      <p
+        class="audio-status"
+        id="scene-audio"
+        role="status"
+      ></p>
+
+      <p class="audio-status">
+        ${
+          fuente < 0
+            ? "Panorama general: porcentajes de las encuestas sobre el ambiente completo."
+            : "Las aproximaciones sintetizan lo observado mediante el instrumento participativo."
+        }
+      </p>
+    </section>
+  `;
+}
+
+function renderCreditos() {
+  const explicaciones = [
+    "Grúas, motores y faenas portuarias. El rojo representa maquinaria y actividad mecánica.",
+    "Voces, conversaciones, pasos, llamados y actividad comercial. También puede incluir música de locales.",
+    "Viento, aves y otros sonidos naturales. El ambiente elegido contiene viento suave y aleteos.",
+    "Autos, micros, motores al arrancar, frenos y bocinas."
+  ];
+
+  app.innerHTML = `
+    <section class="page closing-page">
+      <p class="kicker">
+        Percepción sonora
+      </p>
+
+      <h2>
+        Acerca del proyecto
+      </h2>
+
+      <p class="closing-intro">
+        Esta visualización nace de un trabajo grupal de escucha
+        y observación del Barrio Puerto de Valparaíso, ampliado
+        en Buenos Aires durante la travesía. El grupo estudió
+        cómo cambian las fuentes sonoras y los niveles de sonido
+        según el lugar y el horario. Esta propuesta individual
+        reúne esos registros con las experiencias de las personas
+        para explorar qué caracteriza a cada paisaje sonoro.
+      </p>
+
+      <section
+        class="record-bases"
+        aria-label="Base documental del proyecto grupal"
+      >
+        <article class="record-base">
+          <h3>Valparaíso</h3>
+
+          <strong>
+            40 fichas · 20 encuestas
+          </strong>
+
+          <p>
+            Base grupal del Barrio Puerto.
+          </p>
+        </article>
+
+        <article class="record-base">
+          <h3>Buenos Aires</h3>
+
+          <strong>
+            23 fichas · 7 encuestas
+          </strong>
+
+          <p>
+            Observaciones realizadas en terreno.
+          </p>
+        </article>
+
+        <article class="record-base">
+          <h3>Artefacto participativo</h3>
+
+          <strong>
+            ${40 + CONTEO_INSTRUMENTO_BA.total}
+            piezas contadas
+          </strong>
+
+          <p>
+            40 en Valparaíso y
+            ${CONTEO_INSTRUMENTO_BA.total}
+            en Buenos Aires.
+          </p>
+        </article>
+      </section>
+
+      <p class="record-scope">
+        Totales de la base grupal. Esta visualización utiliza
+        una selección de tres sectores de Valparaíso y dos
+        de Buenos Aires; cada indicador tiene su propia base.
+        Las cuatro fichas simuladas para el prototipo de
+        Buenos Aires no están incluidas entre las 23 de terreno.
+      </p>
+
+      <div class="project-guide">
+        <details>
+          <summary>
+            Metodología: cómo se construyó el registro
+          </summary>
+
+          <div class="guide-body">
+            <h3>Observar y situar</h3>
+
+            <p>
+              El grupo utilizó fichas de observación sonora,
+              fichas de actividades humanas y cartografías
+              para relacionar fuentes, niveles, acciones
+              y ubicación.
+            </p>
+
+            <h3>Escuchar a las personas</h3>
+
+            <p>
+              Las encuestas aportan valoraciones y frases
+              sobre la experiencia del lugar. Una cita expresa
+              una respuesta individual; una síntesis reúne
+              observaciones del grupo.
+            </p>
+
+            <h3>Registrar mediante capas</h3>
+
+            <p>
+              El artefacto Percepción Sonora utiliza piezas
+              transparentes para registrar origen e intensidad.
+              Su superposición construye una lectura
+              participativa del entorno.
+            </p>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            Las cuatro categorías del sonido
+          </summary>
+
+          <div class="guide-body category-guide">
+            ${CATEGORIAS.map(
+              (categoria, indice) => `
+                <article>
+                  <div class="category-title">
+                    ${miniOnda(categoria.color)}
+
+                    <h3>
+                      ${categoria.nombre}
+                    </h3>
+                  </div>
+
+                  <p>
+                    ${explicaciones[indice]}
+                  </p>
+                </article>
+              `
+            ).join("")}
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            Hallazgos y relaciones
+          </summary>
+
+          <div class="guide-body">
+            <h3>El lugar cambia la experiencia</h3>
+
+            <p>
+              En el análisis grupal, los bordes de agua se
+              relacionan con mayor agrado y permanencia que
+              las plazas cívicas observadas.
+            </p>
+
+            <h3>El tránsito tiene pausas</h3>
+
+            <p>
+              Los ciclos del semáforo modifican el fondo sonoro:
+              cuando los vehículos se detienen pueden aparecer
+              voces y otros sonidos que antes quedaban cubiertos.
+            </p>
+
+            <h3>
+              Un promedio no cuenta toda la experiencia
+            </h3>
+
+            <p>
+              Niveles similares en decibeles pueden acompañar
+              valoraciones distintas. Por eso se muestran
+              junto a las frases y al contexto del registro.
+            </p>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            Cómo leer esta visualización
+          </summary>
+
+          <div class="guide-body">
+            <p>
+              Las ondas traducen el peso de las fuentes a color
+              y presencia visual. Su movimiento es expresivo:
+              no reproduce una medición en tiempo real.
+            </p>
+
+            <p>
+              Los decibeles describen el ambiente. Las frases
+              y valoraciones describen experiencias.
+              El panorama general conserva los porcentajes
+              de las encuestas sobre el ambiente completo.
+            </p>
+
+            <p>
+              Las aproximaciones por sonido sintetizan lo
+              observado mediante el instrumento participativo.
+              Son valores orientativos.
+            </p>
+
+            <p>
+              El instrumento participativo permite reconocer
+              las fuentes sonoras mediante piezas de color,
+              su intensidad mediante tamaños y su valoración
+              mediante la posición en el tablero.
+            </p>
+
+            <p>
+              Los instrumentos y las bases de conteo difieren
+              entre ciudades. Los totales grupales no sustituyen
+              los denominadores de cada indicador.
+            </p>
+
+            <p>
+              Los audios son ambientes de referencia;
+              no sustituyen las grabaciones ni las mediciones
+              realizadas durante el estudio.
+            </p>
+          </div>
+        </details>
+      </div>
+
+      <div class="wiki-links">
+        <a
+          class="button"
+          href="${WIKI_PERSONAL}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Mi visualización ↗
+        </a>
+
+        <a
+          class="button"
+          href="${WIKI_GRUPAL}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Proyecto grupal ↗
+        </a>
+      </div>
+
+      <footer class="credits closing-credits">
+        ${PERFIL.nombre} · ${PERFIL.taller}
+      </footer>
+    </section>
+  `;
+}
+
+/* =====================================================
+   COMPARACIÓN INTERACTIVA
+   ===================================================== */
+
+function abrirOnda() {
+  clearTimeout(transicion);
+
+  etapa = "onda";
+  fuente = -1;
+
+  render();
+
+  scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+
+  actualizarAudio();
+}
+
+function elegir(indice) {
+  if (
+    vista !== "comparacion" ||
+    etapa !== "onda" ||
+    volumenes.some(modelo => modelo.selection)
+  ) {
+    return;
+  }
+
+  fuente = indice;
+  actualizarAudio();
+
+  const modelo = volumenes.find(
+    elemento => elemento.interactive
+  );
+
+  if (modelo) {
+    modelo.selection = {
+      index: indice,
+      start: performance.now(),
+      duration: 1350
+    };
+  }
+
+  clearTimeout(transicion);
+
+  transicion = setTimeout(() => {
+    if (vista !== "comparacion") {
+      return;
+    }
+
+    etapa = "detalle";
+
+    render();
+
+    scrollTo({
+      top: 0,
+      behavior: "instant"
+    });
+  }, reduced.matches ? 0 : 1550);
+}
+
+/* =====================================================
+   EVENTOS
+   ===================================================== */
+
+app.addEventListener("click", evento => {
+  const elemento = evento.target.closest(
+    "[data-action]"
+  );
+
+  if (!elemento) {
+    return;
+  }
+
+  const accion = elemento.dataset.action;
+
+  if (
+    ["introduccion", "ciudades", "creditos"]
+      .includes(accion)
+  ) {
+    ir(accion);
+    return;
+  }
+
+  if (accion === "ciudad") {
+    ciudad = elemento.dataset.city;
+    ir("sectores");
+    return;
+  }
+
+  if (accion === "comparar") {
+    fuente = -1;
+    etapa = "onda";
+    ir("comparacion");
+    return;
+  }
+
+  if (accion === "onda") {
+    abrirOnda();
+    return;
+  }
+
+  if (accion === "general") {
+    fuente = -1;
+    etapa = "detalle";
+
+    render();
+    actualizarAudio();
+    return;
+  }
+
+  if (accion === "elegir") {
+    elegir(Number(elemento.dataset.index));
+    return;
+  }
+
+  if (accion === "sector") {
+    const indice = Number(elemento.dataset.index);
+    const clave = `${ciudad}-${indice}`;
+
+    if (abiertos.has(clave)) {
+      abiertos.delete(clave);
+    } else {
+      abiertos.add(clave);
+    }
+
+    const abierto = abiertos.has(clave);
+
+    document.querySelector(
+      `#body-${indice}`
+    ).hidden = !abierto;
+
+    elemento.setAttribute(
+      "aria-expanded",
+      String(abierto)
     );
 
-    FUENTES.forEach((fuente, categoria) => {
-      const columna = categoria % 2;
-      const fila = floor(categoria / 2);
+    elemento.querySelector(
+      ".sector-hint"
+    ).textContent = abierto
+      ? "Cerrar y apagar este ambiente ↑"
+      : "Explorar y escuchar ↓";
 
-      const x = centroX +
-        (columna === 0 ? -1 : 1) * width * 0.105;
+    actualizarAudio();
+    return;
+  }
 
-      const cy = y + alto * (fila === 0 ? 0.30 : 0.73);
-      const frecuencia = resumen.frecuencias[categoria];
+  if (accion === "frase-sector") {
+    const indice = Number(elemento.dataset.index);
+    const clave = `${ciudad}-${indice}`;
+    const sector = DATOS.ciudades[ciudad][indice];
 
-      // Área proporcional a la frecuencia.
-      const radio = radioMax * sqrt(frecuencia);
+    indices[clave] =
+      ((indices[clave] || 0) + 1) %
+      sector.citas.length;
 
-      const encima =
-        dist(mouseX, mouseY, x, cy) < radioMax * 1.15;
+    document.querySelector(
+      `#quote-${indice}`
+    ).innerHTML = cita(
+      sector.citas[indices[clave]]
+    );
 
-      const seleccionada = sFiltro === categoria;
-      const activa = sFiltro === -1 || seleccionada;
+    return;
+  }
 
-      if (frecuencia > 0) {
-        manchaSonora(
-          x, cy, radio, fuente.color,
-          activa ? 0.98 : 0.20,
-          categoria * 1.7 + ciudad
-        );
-      } else {
-        stroke(activa ? fuente.color : "#3B465C");
-        strokeWeight(1.5);
-        line(x - 5, cy, x + 5, cy);
-        noStroke();
-      }
+  if (accion === "frase-comparacion") {
+    const clave = elemento.dataset.key;
+    const id = `${fuente}:${clave}`;
+    const lista = datosComparacion(clave).citas;
 
-      if (encima || seleccionada) {
-        const ctx = drawingContext;
-        ctx.save();
-        ctx.shadowColor = "#060A13";
-        ctx.shadowBlur = 8;
+    indices[id] =
+      ((indices[id] || 0) + 1) %
+      lista.length;
 
-        textoSonoro(
-          `${round(frecuencia * 100)}%`,
-          x, cy,
-          compacta ? 14 : 20,
-          "#FFFFFF", true
-        );
+    document.querySelector(
+      `#comparison-quote-${clave}`
+    ).innerHTML = cita(
+      lista[indices[id]],
+      true
+    );
+  }
+});
 
-        ctx.restore();
-      }
+document.querySelector("#back")
+  .addEventListener("click", back);
 
-      textoSonoro(
-        fuente.nombre,
-        x, cy + radioMax + 11,
-        width < 650 ? 8 : 11,
-        activa ? fuente.color : "#61718A"
-      );
+document.querySelector("#home")
+  .addEventListener("click", () => {
+    historial = [];
+    ir("inicio", false);
+  });
 
-      zonaRectSonora(
-        x - width * 0.085,
-        cy - radioMax * 1.15,
-        width * 0.17,
-        radioMax * 2.3 + 24,
-        () => {
-          sFiltro = sFiltro === categoria ? -1 : categoria;
-        }
-      );
+document.querySelector("#about")
+  .addEventListener("click", () => {
+    ir("creditos");
+  });
+
+document.querySelector("#top")
+  .addEventListener("click", () => {
+    scrollTo({
+      top: 0,
+      behavior: reduced.matches
+        ? "instant"
+        : "smooth"
     });
   });
 
-  textoSonoro(
-    "Tamaño = frecuencia como fuente predominante · Toca un color para ver el porcentaje",
-    width / 2, y + alto * 1.045,
-    width < 650 ? 7 : 10,
-    "#7D91AF"
+addEventListener(
+  "scroll",
+  actualizarTop,
+  { passive: true }
+);
+
+document.addEventListener("keydown", evento => {
+  if (evento.key !== "Escape") {
+    return;
+  }
+
+  const detalle = document.querySelector(
+    "details[open]"
+  );
+
+  if (detalle) {
+    detalle.open = false;
+    return;
+  }
+
+  if (vista !== "inicio") {
+    back();
+  }
+});
+
+/* =====================================================
+   SONIDO
+   ===================================================== */
+
+function categoriasActivas() {
+  if (
+    vista === "comparacion" &&
+    fuente >= 0
+  ) {
+    return [fuente];
+  }
+
+  if (vista !== "sectores") {
+    return [];
+  }
+
+  const porSector =
+    ciudad === "Valparaíso"
+      ? [[0], [3], [1]]
+      : [[1, 2], [3]];
+
+  const seleccionadas = porSector.flatMap(
+    (categorias, indice) =>
+      abiertos.has(`${ciudad}-${indice}`)
+        ? categorias
+        : []
+  );
+
+  return [...new Set(seleccionadas)];
+}
+
+function prepararAudio() {
+  audioHabilitado = true;
+}
+
+function obtenerPista(categoria) {
+  if (pistasDeAudio.has(categoria)) {
+    return pistasDeAudio.get(categoria);
+  }
+
+  const archivo =
+    window.AUDIOS_DEL_PROYECTO?.[categoria];
+
+  if (!archivo) {
+    errorDeAudio =
+      "No se encontró audios.js. Debe estar junto a index.html.";
+
+    return null;
+  }
+
+  const audio = new Audio();
+
+  audio.src = archivo;
+  audio.loop = true;
+  audio.preload = "metadata";
+  audio.volume = 0;
+
+  const pista = {
+    audio,
+    animacion: 0,
+    cargando: false
+  };
+
+  audio.addEventListener("playing", () => {
+    pista.cargando = false;
+    updateAudioStatus();
+  });
+
+  audio.addEventListener("error", () => {
+    pista.cargando = false;
+
+    if (
+      !categoriasActivas().includes(categoria)
+    ) {
+      return;
+    }
+
+    errorDeAudio =
+      "No se pudo reproducir el audio de " +
+      CATEGORIAS[categoria].nombre.toLowerCase() +
+      ".";
+
+    updateAudioStatus();
+  });
+
+  pistasDeAudio.set(categoria, pista);
+
+  return pista;
+}
+
+function cambiarVolumen(
+  pista,
+  destino,
+  detener = false
+) {
+  cancelAnimationFrame(pista.animacion);
+
+  const inicio = pista.audio.volume;
+  const comienzo = performance.now();
+
+  function avanzar(ahora) {
+    const progreso = Math.min(
+      1,
+      (ahora - comienzo) / 420
+    );
+
+    const suavizado =
+      progreso * progreso *
+      (3 - 2 * progreso);
+
+    pista.audio.volume = Math.max(
+      0,
+      Math.min(
+        1,
+        inicio +
+        (destino - inicio) * suavizado
+      )
+    );
+
+    if (progreso < 1) {
+      pista.animacion =
+        requestAnimationFrame(avanzar);
+    } else if (detener) {
+      pista.audio.pause();
+      pista.audio.currentTime = 0;
+    }
+  }
+
+  pista.animacion =
+    requestAnimationFrame(avanzar);
+}
+
+function actualizarAudio() {
+  const categorias = categoriasActivas();
+
+  const cantidad = Math.max(
+    1,
+    categorias.length
+  );
+
+  const nivel =
+    muted || document.hidden
+      ? 0
+      : Number(volume.value) / 100;
+
+  for (
+    const [categoria, pista]
+    of pistasDeAudio
+  ) {
+    if (!categorias.includes(categoria)) {
+      cambiarVolumen(pista, 0, true);
+    }
+  }
+
+  for (const categoria of categorias) {
+    const pista = obtenerPista(categoria);
+
+    if (!pista) {
+      continue;
+    }
+
+    const naturalezaSuave =
+      vista === "sectores" &&
+      ciudad === "Buenos Aires" &&
+      categoria === 2
+        ? 0.6
+        : 1;
+
+    const volumenFinal =
+      nivel *
+      VOLUMEN_RELATIVO[categoria] *
+      naturalezaSuave /
+      Math.sqrt(cantidad);
+
+    cambiarVolumen(
+      pista,
+      volumenFinal
+    );
+
+    if (
+      audioHabilitado &&
+      !muted &&
+      !document.hidden &&
+      pista.audio.paused
+    ) {
+      pista.cargando = true;
+
+      pista.audio.play()
+        .then(() => {
+          errorDeAudio = "";
+          pista.cargando = false;
+          updateAudioStatus();
+        })
+        .catch(() => {
+          pista.cargando = false;
+
+          if (
+            !categoriasActivas()
+              .includes(categoria)
+          ) {
+            return;
+          }
+
+          errorDeAudio = pista.audio.error
+            ? "El navegador no pudo reproducir esta grabación."
+            : "Pulsa Activar sonido para escuchar el ambiente.";
+
+          updateAudioStatus();
+        });
+    }
+  }
+
+  actualizarBotonAudio();
+  updateAudioStatus();
+}
+
+function actualizarBotonAudio() {
+  toggle.textContent =
+    muted || errorDeAudio
+      ? "Activar sonido"
+      : "Silenciar";
+
+  toggle.setAttribute(
+    "aria-pressed",
+    String(!muted)
   );
 }
 
-// CARITAS EN LA COMPARATIVA
+function updateAudioStatus() {
+  const aviso = document.querySelector(
+    "#scene-audio"
+  );
 
-function opinionesVisualesComparadas(y, alto, compacta) {
-  [
-    { ciudad: 0, lugar: sCompValpo, x: width * 0.25 },
-    { ciudad: 1, lugar: sCompBA, x: width * 0.75 }
-  ].forEach(panel => {
-    textoSonoro(
-      panel.ciudad === 0
-        ? "Encuestas ciudadanas"
-        : "Evaluaciones del grupo",
-      panel.x, y,
-      width < 650 ? 8 : 11,
-      "#AABBD4", true
-    );
+  if (!aviso) {
+    return;
+  }
 
-    const caraY = y + alto * (compacta ? 0.31 : 0.23);
-    const radio = min(
-      width * 0.026,
-      alto * (compacta ? 0.14 : 0.10)
-    );
+  if (errorDeAudio) {
+    aviso.textContent = errorDeAudio;
+    actualizarBotonAudio();
+    return;
+  }
 
-    filaCarasSonoras(
-      panel.ciudad, panel.lugar,
-      panel.x, caraY,
-      width * 0.39,
-      radio,
-      sOpinionComp[panel.ciudad],
-      grupo => {
-        sOpinionComp[panel.ciudad] =
-          sOpinionComp[panel.ciudad] === grupo ? -1 : grupo;
+  const categorias = categoriasActivas();
 
-        sPaginaComp[panel.ciudad] = 0;
-      },
+  if (!categorias.length) {
+    aviso.textContent = "";
+  } else if (muted) {
+    aviso.textContent = "Sonido silenciado";
+  } else if (
+    categorias.some(
+      categoria =>
+        pistasDeAudio.get(categoria)?.cargando
+    )
+  ) {
+    aviso.textContent = "Cargando ambiente…";
+  } else {
+    aviso.textContent =
+      "Ambiente sonoro de referencia";
+  }
+}
+
+document.addEventListener(
+  "click",
+  prepararAudio,
+  true
+);
+
+document.addEventListener(
+  "keydown",
+  evento => {
+    if (
+      evento.key === "Enter" ||
+      evento.key === " "
+    ) {
+      prepararAudio();
+    }
+  },
+  true
+);
+
+toggle.addEventListener("click", () => {
+  muted = errorDeAudio
+    ? false
+    : !muted;
+
+  errorDeAudio = "";
+
+  actualizarAudio();
+});
+
+volume.addEventListener(
+  "input",
+  actualizarAudio
+);
+
+document.addEventListener(
+  "visibilitychange",
+  () => {
+    if (document.hidden) {
+      for (
+        const pista
+        of pistasDeAudio.values()
+      ) {
+        cancelAnimationFrame(
+          pista.animacion
+        );
+
+        pista.audio.pause();
+        pista.audio.volume = 0;
+      }
+    } else {
+      actualizarAudio();
+    }
+  }
+);
+
+/* =====================================================
+   ONDA 3D OPTIMIZADA
+   ===================================================== */
+
+function iniciarGraficos() {
+  const portal = document.querySelector(
+    "#portal-canvas"
+  );
+
+  if (portal) {
+    crearVolumen(
+      portal,
+      [0, 1, 2, 3],
       true
     );
+  }
 
-    const grupo = sOpinionComp[panel.ciudad];
+  document.querySelectorAll(
+    "[data-volume]"
+  ).forEach(elemento => {
+    const colores =
+      elemento.dataset.volume
+        .split(",")
+        .map(Number);
 
-    if (grupo !== -1) {
-      const frases = frasesOpinionSonora(
-        panel.ciudad, panel.lugar, grupo
+    crearVolumen(
+      elemento.querySelector("canvas"),
+      colores,
+      false
+    );
+  });
+}
+
+function crearVolumen(
+  canvas,
+  colores,
+  interactivo
+) {
+  const modelo = {
+    canvas,
+    c: canvas.getContext("2d"),
+    colors: colores,
+    interactive: interactivo,
+
+    orbitX: orientacionOnda.x,
+    orbitY: orientacionOnda.y,
+
+    emphasis: interactivo
+      ? -1
+      : fuente,
+
+    dragging: false,
+    moved: 0,
+
+    selection: null,
+    zoom: 1,
+
+    px: 0,
+    py: 0,
+    rx: 0,
+    ry: 0,
+
+    hover: -1,
+    focus: 0,
+
+    targets: [],
+
+    w: 1000,
+    h: 500
+  };
+
+  volumenes.push(modelo);
+
+  if (!interactivo) {
+    return;
+  }
+
+  canvas.style.touchAction = "none";
+
+  canvas.addEventListener(
+    "pointerdown",
+    evento => {
+      if (modelo.selection) {
+        return;
+      }
+
+      modelo.dragging = true;
+      modelo.moved = 0;
+      modelo.lastX = evento.clientX;
+      modelo.lastY = evento.clientY;
+
+      canvas.setPointerCapture(
+        evento.pointerId
       );
+    }
+  );
 
-      const frase = frases.length
-        ? frases[
-            restoSonoro(
-              sPaginaComp[panel.ciudad],
-              frases.length
-            )
-          ]
-        : null;
+  canvas.addEventListener(
+    "pointerup",
+    evento => {
+      modelo.dragging = false;
 
-      textStyle(NORMAL);
-      textSize(
-        compacta
-          ? constrain(width * 0.011, 8, 11)
-          : constrain(width * 0.015, 11, 17)
-      );
-
-      parrafoSonoro(
-        frase
-          ? `“${frase.texto}”`
-          : "Sin frase seleccionada disponible para esta valoración.",
-        panel.x,
-        y + alto * (compacta ? 0.94 : 0.70),
-        width * 0.40,
-        "#D1DCEC"
-      );
-
-      if (frases.length > 1 && !compacta) {
-        enlaceSonoro(
-          "Otra frase",
-          panel.x, height * 0.85,
-          () => sPaginaComp[panel.ciudad]++
+      if (
+        canvas.hasPointerCapture(
+          evento.pointerId
+        )
+      ) {
+        canvas.releasePointerCapture(
+          evento.pointerId
         );
       }
-    } else if (!compacta) {
-      textoSonoro(
-        "Toca una cara para leer una experiencia.",
-        panel.x, y + alto * 0.70,
-        width < 650 ? 8 : 12,
-        "#7E93B1"
+    }
+  );
+
+  canvas.addEventListener(
+    "pointercancel",
+    () => {
+      modelo.dragging = false;
+    }
+  );
+
+  canvas.addEventListener(
+    "wheel",
+    evento => {
+      evento.preventDefault();
+
+      modelo.zoom = Math.max(
+        0.8,
+        Math.min(
+          1.4,
+          modelo.zoom -
+          evento.deltaY * 0.001
+        )
       );
+    },
+    { passive: false }
+  );
+
+  function cercano(x, y) {
+    if (!modelo.targets.length) {
+      return null;
     }
-  });
+
+    const ordenados = modelo.targets
+      .map(punto => ({
+        ...punto,
+
+        distancia:
+          Math.pow(
+            (x - punto.x) / punto.r,
+            2
+          ) +
+          Math.pow(
+            (y - punto.y) /
+            (punto.r * 0.85),
+            2
+          )
+      }))
+      .sort(
+        (primero, segundo) =>
+          primero.distancia -
+          segundo.distancia
+      );
+
+    return ordenados[0].distancia < 2.8
+      ? ordenados[0]
+      : null;
+  }
+
+  canvas.addEventListener(
+    "pointermove",
+    evento => {
+      if (modelo.selection) {
+        return;
+      }
+
+      if (modelo.dragging) {
+        const cambioX =
+          evento.clientX - modelo.lastX;
+
+        const cambioY =
+          evento.clientY - modelo.lastY;
+
+        modelo.orbitY += cambioX * 0.009;
+        modelo.orbitX += cambioY * 0.009;
+
+        modelo.moved +=
+          Math.abs(cambioX) +
+          Math.abs(cambioY);
+
+        modelo.lastX = evento.clientX;
+        modelo.lastY = evento.clientY;
+
+        orientacionOnda.x = modelo.orbitX;
+        orientacionOnda.y = modelo.orbitY;
+
+        canvas.style.cursor = "grabbing";
+        return;
+      }
+
+      const limites =
+        canvas.getBoundingClientRect();
+
+      modelo.px =
+        (
+          (evento.clientX - limites.left) /
+          limites.width
+        ) * 2 - 1;
+
+      modelo.py =
+        (
+          (evento.clientY - limites.top) /
+          limites.height
+        ) * 2 - 1;
+
+      const punto = cercano(
+        (
+          (evento.clientX - limites.left) /
+          limites.width
+        ) * modelo.w,
+
+        (
+          (evento.clientY - limites.top) /
+          limites.height
+        ) * modelo.h
+      );
+
+      modelo.hover = punto ? punto.i : -1;
+
+      canvas.style.cursor =
+        punto ? "pointer" : "default";
+    }
+  );
+
+  canvas.addEventListener(
+    "pointerleave",
+    () => {
+      modelo.px = 0;
+      modelo.py = 0;
+      modelo.hover = -1;
+    }
+  );
+
+  canvas.addEventListener(
+    "click",
+    evento => {
+      if (
+        modelo.moved > 6 ||
+        modelo.selection
+      ) {
+        return;
+      }
+
+      const limites =
+        canvas.getBoundingClientRect();
+
+      const punto = cercano(
+        (
+          (evento.clientX - limites.left) /
+          limites.width
+        ) * modelo.w,
+
+        (
+          (evento.clientY - limites.top) /
+          limites.height
+        ) * modelo.h
+      );
+
+      if (punto) {
+        elegir(punto.i);
+      }
+    }
+  );
+
+  canvas.addEventListener(
+    "keydown",
+    evento => {
+      if (
+        evento.key === "ArrowRight" ||
+        evento.key === "ArrowLeft"
+      ) {
+        evento.preventDefault();
+
+        modelo.focus =
+          (
+            modelo.focus +
+            (
+              evento.key === "ArrowRight"
+                ? 1
+                : 3
+            )
+          ) % 4;
+
+        modelo.hover = modelo.focus;
+      }
+
+      if (
+        evento.key === "Enter" ||
+        evento.key === " "
+      ) {
+        evento.preventDefault();
+        elegir(modelo.focus);
+      }
+    }
+  );
+}
+
+function dibujarVolumen(modelo, tiempoActual) {
+  const limites =
+    modelo.canvas.getBoundingClientRect();
 
   if (
-    compacta &&
-    sOpinionComp[0] === -1 &&
-    sOpinionComp[1] === -1
+    !limites.width ||
+    !limites.height ||
+    limites.bottom < 0 ||
+    limites.top > innerHeight
   ) {
-    textoSonoro(
-      "Toca una cara para leer una experiencia.",
-      width / 2, y + alto * 0.94,
-      width < 650 ? 8 : 10,
-      "#7E93B1"
-    );
-  }
-}
-
-// FILTROS
-
-function seleccionarFuenteSonora(categoria) {
-  sFiltro = sFiltro === categoria ? -1 : categoria;
-}
-
-function leyendaSonora(y) {
-  FUENTES.forEach((fuente, i) => {
-    const x = width * (0.17 + i * 0.22);
-    const activa = sFiltro === -1 || sFiltro === i;
-
-    manchaSonora(
-      x - 23, y, 12, fuente.color,
-      activa ? 1 : 0.25, i, false
-    );
-
-    textoSonoro(
-      fuente.nombre,
-      x + 11, y,
-      width < 600 ? 10 : 13,
-      activa ? fuente.color : "#64748E",
-      sFiltro === i
-    );
-
-    zonaRectSonora(
-      x - width * 0.095, y - 20,
-      width * 0.19, 40,
-      () => seleccionarFuenteSonora(i)
-    );
-  });
-}
-
-// BOTONES REDONDEADOS
-
-function botonSonoro(etiqueta, x, y, accion, activo = false) {
-  let tam = width < 650 ? 10 : 13;
-
-  textStyle(activo ? BOLD : NORMAL);
-  textSize(tam);
-
-  while (
-    textWidth(etiqueta) + 32 > width * 0.94 &&
-    tam > 8
-  ) {
-    tam--;
-    textSize(tam);
+    return;
   }
 
-  const ancho = textWidth(etiqueta) + 32;
-  const alto = 40;
-
-  const encima =
-    mouseX >= x - ancho / 2 &&
-    mouseX <= x + ancho / 2 &&
-    mouseY >= y - alto / 2 &&
-    mouseY <= y + alto / 2;
-
-  push();
-  strokeWeight(1);
-
-  stroke(
-    activo ? "#9CB7DC" :
-    encima ? "#7892B7" : "#354862"
+  const ancho = Math.min(
+    1120,
+    Math.round(limites.width)
   );
 
-  fill(
-    activo ? "#263B58" :
-    encima ? "#1D2B41" : "#111C2D"
+  const alto = Math.min(
+    600,
+    Math.round(limites.height)
   );
 
-  rect(
-    x - ancho / 2, y - alto / 2,
-    ancho, alto, 13
-  );
-
-  pop();
-
-  textoSonoro(
-    etiqueta, x, y, tam,
-    activo ? "#FFFFFF" : "#C0CEE2",
-    activo
-  );
-
-  zonaRectSonora(
-    x - ancho / 2, y - alto / 2,
-    ancho, alto, accion
-  );
-}
-
-function enlaceSonoro(etiqueta, x, y, accion) {
-  textoSonoro(
-    etiqueta, x, y,
-    width < 650 ? 10 : 13,
-    "#A9BAD3"
-  );
-
-  const ancho = textWidth(etiqueta) + 24;
-
-  zonaRectSonora(
-    x - ancho / 2, y - 18,
-    ancho, 36, accion
-  );
-}
-
-// TEXTO
-
-function textoSonoro(
-  contenido, x, y, tamano, colorTexto, negrita = false
-) {
-  noStroke();
-  fill(colorTexto);
-  textAlign(CENTER, CENTER);
-  textStyle(negrita ? BOLD : NORMAL);
-  textSize(tamano);
-  text(contenido, x, y);
-}
-
-function parrafoSonoro(
-  contenido, x, y, anchoMaximo, colorTexto
-) {
-  const palabras = contenido.split(" ");
-  const lineas = [];
-  let linea = "";
-
-  for (const palabra of palabras) {
-    const candidata = linea ? linea + " " + palabra : palabra;
-
-    if (textWidth(candidata) > anchoMaximo && linea) {
-      lineas.push(linea);
-      linea = palabra;
-    } else {
-      linea = candidata;
-    }
-  }
-
-  if (linea) lineas.push(linea);
-
-  noStroke();
-  fill(colorTexto);
-  textAlign(CENTER, CENTER);
-
-  const interlineado = textSize() * 1.35;
-
-  lineas.forEach((l, i) => {
-    text(
-      l, x,
-      y + (i - (lineas.length - 1) / 2) * interlineado
-    );
-  });
-}
-
-// CONTROLES
-
-function zonaCircularSonora(x, y, r, accion) {
-  sControles.push({
-    tipo: "circulo", x, y, r, accion
-  });
-}
-
-function zonaRectSonora(x, y, w, h, accion) {
-  sControles.push({
-    tipo: "rectangulo", x, y, w, h, accion
-  });
-}
-
-function contieneSonora(zona, x, y) {
-  if (zona.tipo === "circulo") {
-    return dist(x, y, zona.x, zona.y) <= zona.r;
-  }
-
-  return (
-    x >= zona.x &&
-    x <= zona.x + zona.w &&
-    y >= zona.y &&
-    y <= zona.y + zona.h
-  );
-}
-
-function mousePressed() {
-  if (sExpansion || sTransicion) return;
-
-  for (let i = sControles.length - 1; i >= 0; i--) {
-    const zona = sControles[i];
-
-    if (contieneSonora(zona, mouseX, mouseY)) {
-      zona.accion();
-      break;
-    }
-  }
-}
-
-function keyPressed() {
   if (
-    keyCode !== ESCAPE ||
-    sExpansion ||
-    sTransicion
-  ) return;
+    modelo.canvas.width !== ancho ||
+    modelo.canvas.height !== alto
+  ) {
+    modelo.canvas.width = ancho;
+    modelo.canvas.height = alto;
+  }
 
-  if (sVista === "sector") {
-    if (sOpinion !== -1 && sPercepcion) {
-      sOpinion = -1;
-    } else if (sRegistro || sPercepcion) {
-      sRegistro = false;
-      sPercepcion = false;
-    } else if (sFiltro !== -1) {
-      sFiltro = -1;
-    } else {
-      navegarSonoro("lugares");
+  modelo.w = ancho;
+  modelo.h = alto;
+
+  const contexto = modelo.c;
+
+  contexto.clearRect(0, 0, ancho, alto);
+
+  modelo.rx +=
+    (modelo.py * 0.18 - modelo.rx) * 0.08;
+
+  modelo.ry +=
+    (modelo.px * 0.24 - modelo.ry) * 0.08;
+
+  const progreso = modelo.selection
+    ? Math.min(
+        1,
+        (
+          performance.now() -
+          modelo.selection.start
+        ) / modelo.selection.duration
+      )
+    : 0;
+
+  const giro =
+    progreso *
+    progreso *
+    (3 - 2 * progreso);
+
+  const anguloX =
+    -0.35 +
+    Math.sin(tiempoActual * 0.18) * 0.10 +
+    modelo.rx +
+    modelo.orbitX;
+
+  const anguloY =
+    0.24 +
+    Math.sin(tiempoActual * 0.13) * 0.19 +
+    modelo.ry +
+    modelo.orbitY +
+    giro * Math.PI * 2;
+
+  const anguloZ =
+    Math.sin(tiempoActual * 0.15) * 0.035;
+
+  const escala = Math.min(
+    ancho / 6.5,
+    alto / 3.1
+  ) * modelo.zoom;
+
+  function proyectar(x, y, z) {
+    const vertical =
+      y * Math.cos(anguloX) -
+      z * Math.sin(anguloX);
+
+    const fondo =
+      y * Math.sin(anguloX) +
+      z * Math.cos(anguloX);
+
+    const horizontal =
+      x * Math.cos(anguloY) +
+      fondo * Math.sin(anguloY);
+
+    const profundidad =
+      -x * Math.sin(anguloY) +
+      fondo * Math.cos(anguloY);
+
+    const perspectiva =
+      6 / (6 - profundidad);
+
+    return {
+      x:
+        ancho / 2 +
+        (
+          horizontal * Math.cos(anguloZ) -
+          vertical * Math.sin(anguloZ)
+        ) * escala * perspectiva,
+
+      y:
+        alto / 2 +
+        (
+          horizontal * Math.sin(anguloZ) +
+          vertical * Math.cos(anguloZ)
+        ) * escala * perspectiva,
+
+      z: profundidad
+    };
+  }
+
+  function colorActual(indice) {
+    const base = CATEGORIAS[indice].rgb;
+
+    if (!modelo.selection) {
+      return base;
     }
-  } else if (sVista === "comparar") {
-    if (
-      sOpinionComp[0] !== -1 ||
-      sOpinionComp[1] !== -1
+
+    const destino =
+      CATEGORIAS[modelo.selection.index].rgb;
+
+    const mezcla = Math.min(
+      1,
+      progreso * 1.3
+    );
+
+    return base.map(
+      (valor, canal) => Math.round(
+        valor +
+        (destino[canal] - valor) * mezcla
+      )
+    );
+  }
+
+  const centros =
+    modelo.colors.length === 1
+      ? [0]
+      : [-1.56, -0.52, 0.52, 1.56];
+
+  const anillos = [];
+
+  modelo.targets = [];
+
+  modelo.colors.forEach((color, indice) => {
+    const centro = centros[indice];
+    const fase = color * 1.45;
+
+    const centroPantalla =
+      proyectar(centro, 0, 0);
+
+    const rgb = colorActual(color).join(",");
+
+    const destacado =
+      modelo.emphasis < 0 ||
+      modelo.emphasis === color;
+
+    const presencia =
+      destacado ? 1 : 0.42;
+
+    modelo.targets.push({
+      i: color,
+      x: centroPantalla.x,
+      y: centroPantalla.y,
+      r: escala * 0.73
+    });
+
+    const halo =
+      contexto.createRadialGradient(
+        centroPantalla.x,
+        centroPantalla.y,
+        0,
+        centroPantalla.x,
+        centroPantalla.y,
+        escala * 0.95
+      );
+
+    halo.addColorStop(
+      0,
+      `rgba(${rgb},${0.13 * presencia})`
+    );
+
+    halo.addColorStop(
+      1,
+      `rgba(${rgb},0)`
+    );
+
+    contexto.fillStyle = halo;
+
+    contexto.fillRect(
+      centroPantalla.x - escala,
+      centroPantalla.y - escala,
+      escala * 2,
+      escala * 2
+    );
+
+    for (
+      let seccion = 0;
+      seccion < 19;
+      seccion++
     ) {
-      sOpinionComp = [-1, -1];
-    } else if (sCompDatos || sCompPercepcion) {
-      sCompDatos = false;
-      sCompPercepcion = false;
-    } else {
-      navegarSonoro("ciudades");
+      const recorrido =
+        seccion / 9 - 1;
+
+      const radio =
+        (
+          0.91 +
+          0.055 * Math.sin(
+            tiempoActual * 0.8 + fase
+          )
+        ) *
+        Math.exp(
+          -recorrido * recorrido * 2.7
+        ) *
+        (
+          0.80 +
+          0.16 * Math.cos(
+            recorrido * 5.5 +
+            tiempoActual * 0.4 +
+            fase
+          )
+        );
+
+      const puntos = [];
+      let profundidad = 0;
+
+      for (
+        let paso = 0;
+        paso <= 32;
+        paso++
+      ) {
+        const angulo =
+          paso / 32 * Math.PI * 2;
+
+        const irregularidad =
+          1 +
+          0.05 * Math.sin(
+            angulo * 3 +
+            tiempoActual * 0.5 +
+            fase +
+            recorrido
+          );
+
+        const punto = proyectar(
+          centro + recorrido * 0.82,
+
+          Math.cos(angulo) *
+          radio *
+          irregularidad,
+
+          Math.sin(angulo) *
+          radio *
+          0.85 *
+          irregularidad
+        );
+
+        puntos.push(punto);
+        profundidad += punto.z;
+      }
+
+      anillos.push({
+        puntos,
+        z: profundidad / puntos.length,
+        rgb,
+        presencia,
+        color
+      });
     }
-  } else if (sVista === "lugares") {
-    navegarSonoro("ciudades");
-  } else if (sVista === "ciudades") {
-    navegarSonoro("inicio");
+  });
+
+  anillos.sort(
+    (primero, segundo) =>
+      primero.z - segundo.z
+  );
+
+  for (const anillo of anillos) {
+    const frente = Math.max(
+      0,
+      Math.min(
+        1,
+        (anillo.z + 1.7) / 3.4
+      )
+    );
+
+    const resaltado =
+      modelo.hover === anillo.color
+        ? 1.25
+        : 1;
+
+    const presencia =
+      anillo.presencia * resaltado;
+
+    contexto.beginPath();
+
+    anillo.puntos.forEach(
+      (punto, indice) => {
+        if (indice) {
+          contexto.lineTo(punto.x, punto.y);
+        } else {
+          contexto.moveTo(punto.x, punto.y);
+        }
+      }
+    );
+
+    contexto.closePath();
+
+    contexto.fillStyle =
+      `rgba(${anillo.rgb},` +
+      `${(0.018 + frente * 0.025) * presencia})`;
+
+    contexto.fill();
+
+    contexto.strokeStyle =
+      `rgba(${anillo.rgb},` +
+      `${(0.075 + frente * 0.22) * presencia})`;
+
+    contexto.lineWidth =
+      frente > 0.55 ? 1.05 : 0.7;
+
+    contexto.stroke();
   }
 }
 
-function restoSonoro(valor, divisor) {
-  return ((valor % divisor) + divisor) % divisor;
+/* =====================================================
+   ANIMACIÓN
+   ===================================================== */
+
+function frame(milisegundos) {
+  requestAnimationFrame(frame);
+
+  if (
+    document.hidden ||
+    milisegundos - ultimo < 16
+  ) {
+    return;
+  }
+
+  const delta = Math.min(
+    (milisegundos - ultimo) / 1000,
+    0.06
+  );
+
+  ultimo = milisegundos;
+
+  if (!reduced.matches) {
+    tiempo += delta * 1.45;
+  }
+
+  for (const modelo of volumenes) {
+    dibujarVolumen(modelo, tiempo);
+  }
 }
 
-function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
-  sTransicion = null;
-}
+/* =====================================================
+   ARRANQUE
+   ===================================================== */
+
+render();
+requestAnimationFrame(frame);

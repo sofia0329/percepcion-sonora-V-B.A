@@ -1,30 +1,115 @@
-* {
-  box-sizing: border-box;
+/* CELULARES */
+
+@media (max-width: 650px) {
+  .hero h1 {
+    font-size: clamp(2.2rem, 8.6vw, 3.8rem);
+  }
+
+  .sector .wave {
+    height: 170px;
+  }
+
+  .quote-slot {
+    min-height: 0;
+  }
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #060a13;
-  color: #f2f5fb;
-  font-family: Arial, sans-serif;
+/* MOVIMIENTO REDUCIDO */
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-capa {
+    animation: none;
+  }
+}
+/* Aura difusa: sin contorno nítido */
+:root { --aura-inicio: .24; }
+.onda-visible { overflow: visible; }
+.wave { overflow: visible; }
+.aura-capa {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aura-expandida 10s ease-in-out infinite;
+  animation-delay: var(--demora, 0s);
+}
+.aura-capa > path:first-child {
+  opacity: .46;
+  filter: blur(12px);
+}
+.aura-capa > path:last-child {
+  opacity: .34;
+  filter: blur(6px);
+}
+.hero > .wave {
+  opacity: var(--aura-inicio);
+  inset: 15% 0 17%;
+  pointer-events: none;
+}
+.intro > .wave { opacity: .17; }
+.hero h1 { z-index: 2; }
+@keyframes aura-expandida {
+  0%,100% { transform: scale(1,.88) translateX(-3px); }
+  50% { transform: scale(1.04,1.16) translateX(3px); }
+}
+.project-end-link { margin-top: 14px; }
+.detail-top .project-end-link { margin-top: 0; }
+.closing-page { gap: 24px; padding-top: 35px; }
+.group-origin { max-width: 780px; line-height: 1.8; color: var(--muted); }
+.record-bases {
+  width: min(100%, 880px);
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 18px;
+  text-align: left;
+  margin: 5px 0;
+}
+.record-base { padding: 18px; border-top: 1px solid var(--line); }
+.record-base h3 { font-size: 1rem; margin-bottom: 8px; }
+.record-base strong { font-size: 1.3rem; font-weight: 600; display: block; }
+.record-base p { font-size: .82rem; color: var(--muted); }
+.record-scope { max-width: 800px; font-size: .78rem; color: var(--muted); }
+.closing-page .wiki-links { margin-top: 14px; }
+.closing-page .closing-credits {
+  margin-top: 32px;
+  font-size: .86rem;
+  letter-spacing: .03em;
+  text-transform: none;
+}
+@media (max-width:650px) {
+  .record-bases { grid-template-columns: 1fr; gap: 0; }
+  .record-base { padding: 15px 5px; }
+  .group-origin { font-size: .95rem; }
+  .detail-top .project-end-link { padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aura-capa { animation: none; }
 }
 
-main {
-  width: 100%;
-  height: 100%;
+.wiki-links a { color: var(--ink); }
+
+/* Cabecera siempre accesible */
+.about-mobile { display: none; }
+body[data-pantalla="inicio"] .navigation {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; justify-content: flex-end;
+}
+@media (max-width:650px) {
+  .about-desktop { display: none; }
+  .about-mobile { display: inline; }
 }
 
-canvas {
-  display: block;
-}
+/* Segunda pantalla: composición centrada y consistente */
+.intro {width: min(100%, 1060px); margin-inline: auto; padding: clamp(24px,4vh,48px) 24px; text-align: center; justify-items: center; gap: 22px; box-sizing: border-box;}
+.intro h2 {width:100%; max-width:800px; margin:0 auto; text-wrap:balance;}
+.intro p {width:100%; max-width:720px; margin:0 auto; text-wrap:pretty; line-height:1.65;}
+.intro .button {justify-self:center; margin:8px auto 0;}
+@media(max-height:760px) and (min-width:700px){.intro{gap:16px; min-height:calc(100svh - 100px);} .intro p{font-size:1.05rem;}}
 
-noscript {
-  display: block;
-  padding: 24px;
-  text-align: center;
-}
+/* Ondas con profundidad atmosférica: halo, cuerpo y centro translúcido. */
+.aura-capa > path.aura-halo {opacity:.70;filter:blur(17px);transform:scale(1.04,1.20);transform-origin:center;}
+.aura-capa > path.aura-cuerpo {opacity:.74;filter:blur(7px);}
+.aura-capa > path.aura-interior {opacity:.38;filter:blur(3px);transform:scale(.99,.87);transform-origin:center;}
+.aura-capa {animation:aura-expandida 12s ease-in-out infinite;animation-delay:var(--demora,0s);}
+.hero > .wave {opacity:.33;}
+.intro > .wave {opacity:.21;}
+@keyframes aura-expandida {0%,100%{transform:translate(-4px,0) scale(1,.91);}50%{transform:translate(4px,-2px) scale(1.025,1.13);}}
+@media(prefers-reduced-motion:reduce){.aura-capa{animation:none;}}
